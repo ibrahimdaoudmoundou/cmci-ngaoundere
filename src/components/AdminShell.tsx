@@ -46,7 +46,7 @@ function AdminInner({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       <main className="page grid gap-6 py-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
           <div><div className="eyebrow">Réservé à l'administration</div><h1 className="h2 mt-1">Gestion de l'église</h1></div>
           <nav className="flex flex-wrap gap-1.5" aria-label="Gestion">
             {TABS.filter(([, , dr]) => dr === "tous" || droits[dr]).map(([href, label]) => {

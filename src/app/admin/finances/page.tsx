@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useAdmin } from "@/components/AdminShell";
 import { Empty } from "@/components/ui";
+import { ImportButton, PrintButton, PrintHead, printRecu } from "@/components/AdminTools";
+import { useToast } from "@/components/Providers";
 import { exportEntity } from "@/lib/export";
 import { fcfa, fshort, niceMax, num, short, today, ym } from "@/lib/format";
 import type { Operation } from "@/lib/types";
@@ -12,6 +14,9 @@ export default function Finances() {
   const { finances, centreNames, edit } = useAdmin();
   const [mois, setMois] = useState(ym(today()));
   const [centre, setCentre] = useState("");
+  const toast = useToast();
+  const recu = (f: Operation) => { if (!printRecu(f)) toast("Autorisez les fenêtres pop-up pour imprimer le reçu."); };
+  const moisLabel = new Date(`${mois}-15`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const all = finances.filter((f) => !centre || f.centre === centre);
   const fm = all.filter((f) => ym(f.date) === mois);
   const inM = sum(fm, "entree"), outM = sum(fm, "sortie");
@@ -32,11 +37,14 @@ export default function Finances() {
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-end gap-2.5">
+      <PrintHead title={`Rapport financier — ${moisLabel}`} sub={centre || "Siège et tous les centres"} />
+      <div className="flex flex-wrap items-end gap-2.5 print:hidden">
         <label className="field">Mois<input type="month" className="input" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} /></label>
         <label className="field">Centre<select className="input" value={centre} onChange={(e) => setCentre(e.target.value)}><option value="">Tous</option>{["Siège", ...centreNames].map((n) => <option key={n}>{n}</option>)}</select></label>
         <button className="btn" onClick={() => edit("finances")}>Enregistrer une opération</button>
         <button className="btn-ghost" onClick={() => exportEntity("finances", rows)}>Exporter le mois (Excel/CSV)</button>
+        <ImportButton entity="finances" />
+        <PrintButton label="Imprimer le rapport du mois" />
       </div>
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div className="tile"><span className="text-sm text-muted">Entrées du mois</span><span className="tile-v text-ok">{fcfa(inM)}</span></div>
@@ -67,14 +75,14 @@ export default function Finances() {
       </div>
       {rows.length ? (
         <div className="tbl-box"><table className="tbl">
-          <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Centre</th><th>Mode</th><th className="num">Montant</th><th /></tr></thead>
+          <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Centre</th><th>Mode</th><th className="num">Montant</th><th className="print:hidden" /></tr></thead>
           <tbody>{rows.map((f) => (
             <tr key={f.id}>
               <td className="font-mono">{fshort(f.date)}</td>
               <td>{f.libelle || "—"}{f.piece && <div className="font-mono text-xs text-muted">{f.piece}</div>}</td>
               <td>{f.categorie}</td><td>{f.centre}</td><td>{f.mode}</td>
               <td className={`num ${f.type === "sortie" ? "text-bad" : "text-ok"}`}>{f.type === "sortie" ? "−" : "+"}{num(f.montant)}</td>
-              <td className="text-right"><button className="btn-ghost btn-sm" onClick={() => edit("finances", f)}>Modifier</button></td>
+              <td className="whitespace-nowrap text-right print:hidden">{f.type !== "sortie" && <button className="btn-ghost btn-sm mr-1.5" onClick={() => recu(f)}>Reçu</button>}<button className="btn-ghost btn-sm" onClick={() => edit("finances", f)}>Modifier</button></td>
             </tr>))}</tbody>
         </table></div>
       ) : <Empty title="Aucune opération pour ce mois">Enregistrez dîmes, offrandes, dons et dépenses pour tenir la caisse à jour.</Empty>}

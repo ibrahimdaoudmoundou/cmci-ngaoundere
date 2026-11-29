@@ -19,6 +19,8 @@ export default function Tableau() {
   const byC: Record<string, number> = {};
   actifs.forEach((m) => { const c = m.centre || "Non rattaché"; byC[c] = (byC[c] || 0) + 1; });
   const maxC = Math.max(1, ...Object.values(byC));
+  const mm = today().slice(5, 7);
+  const anniv = actifs.filter((m) => (m.naissance || "").slice(5, 7) === mm).sort((a, b) => String(a.naissance).slice(8).localeCompare(String(b.naissance).slice(8)));
 
   return (
     <div className="grid gap-6">
@@ -47,6 +49,11 @@ export default function Tableau() {
             <div key={c} className="grid grid-cols-[120px_minmax(0,1fr)_40px] items-center gap-3 text-sm">
               <span className="truncate">{c}</span><div className="h-2.5 overflow-hidden rounded bg-surface-2"><div className="h-full rounded bg-green" style={{ width: `${(n / maxC) * 100}%` }} /></div><span className="text-right font-mono">{n}</span>
             </div>)) : <p className="text-muted">Aucun membre enregistré. Acceptez les inscriptions reçues ou ajoutez des membres.</p>}
+        </div>
+        <div className="panel grid content-start gap-3"><div className="eyebrow">Anniversaires du mois</div>
+          {anniv.length ? anniv.map((m) => (
+            <div key={m.id} className="flex justify-between gap-3 border-b border-line pb-2 last:border-0"><span><strong className="font-semibold">{m.nom}</strong>{m.centre && <span className="text-muted"> · {m.centre}</span>}</span><span className="whitespace-nowrap font-mono text-sm">{String(m.naissance).slice(8, 10)}/{mm}{m.tel && <> · {m.tel}</>}</span></div>
+          )) : <p className="text-muted">Aucun anniversaire ce mois-ci parmi les membres enregistrés avec leur date de naissance.</p>}
         </div>
         <div className="panel grid content-start gap-3"><div className="eyebrow">Librairie — stock faible</div>
           {low.length ? low.map((b) => (

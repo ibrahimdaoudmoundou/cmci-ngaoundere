@@ -5,6 +5,8 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { fbDb, fbStorage, storageEnabled } from "@/lib/firebase";
 import { ENTITIES, DEFAULTS, type Field, type Opt } from "@/lib/entities";
 import { FIN_IN, FIN_OUT, nowIso, today } from "@/lib/format";
+import { compressImage } from "@/lib/image";
+import { useAuth } from "@/lib/auth";
 import { Modal } from "./ui";
 import { useToast } from "./Providers";
 
@@ -13,6 +15,7 @@ type Rec = Record<string, unknown> & { id?: string };
 export default function EntityEditor({ entity, item, centres, onClose }: { entity: string; item?: Rec | null; centres: string[]; onClose: () => void }) {
   const E = ENTITIES[entity];
   const toast = useToast();
+  const { user } = useAuth();
   const init: Rec = item ? { ...item } : { ...DEFAULTS[entity] };
   if (!item && entity === "finances") init.date = today();
   if (!item && entity === "membres") init.dateAdhesion = today();
@@ -32,8 +35,14 @@ export default function EntityEditor({ entity, item, centres, onClose }: { entit
   };
 
   async function upload(f: Field, file: File) {
-    if (file.size > 5 * 1024 * 1024) { setErr("Image trop lourde (5 Mo maximum)."); return; }
-    setErr("Envoi de l'image…");
+    if (!file.type.startsWith("image/")) { setErr("Choisissez une image (JPG ou PNG)."); return; }
+    if (file.size > 15 * 1024 * 1024) { setErr("Image trop lourde (15 Mo maximum)."); return; }
+    setErr("Préparation de l'image…");
+    if (!storageEnabled) {
+      try { set(f.k, await compressImage(file)); setErr(""); }
+      catch { setErr("Cette image n'a pas pu être lue. Essayez une autre photo (JPG ou PNG)."); }
+      return;
+    }
     try {
       const r = ref(fbStorage(), `public/${entity}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`);
       await uploadBytes(r, file, { contentType: file.type });
@@ -55,7 +64,7 @@ export default function EntityEditor({ entity, item, centres, onClose }: { entit
     }
     if (entity === "finances" && !(Number(out.montant) > 0)) { setErr("Le montant doit être supérieur à zéro."); return; }
     if (entity === "livres" && Number(out.prix) < 0) { setErr("Le prix ne peut pas être négatif."); return; }
-    out.exemple = false; out.maj = nowIso();
+    out.exemple = false; out.maj = nowIso(); out.par = user?.displayName || user?.email || "";
     setBusy(true);
     try {
       if (item?.id) {
@@ -108,8 +117,10 @@ export default function EntityEditor({ entity, item, centres, onClose }: { entit
               <div className="flex flex-wrap items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {v[f.k] ? <img src={String(v[f.k])} alt="" className="h-16 w-16 rounded-lg border border-line object-cover" /> : null}
-                <input className="input flex-1" placeholder="Lien de l'image (https://…)" value={String(v[f.k] ?? "")} onChange={(e) => set(f.k, e.target.value)} />
-                {storageEnabled && <input type="file" accept="image/*" className="text-sm" onChange={(e) => e.target.files?.[0] && upload(f, e.target.files[0])} />}
+                <label className="btn-ghost btn-sm cursor-pointer">{v[f.k] ? "Changer la photo" : "Choisir une photo"}
+                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(f, e.target.files[0])} /></label>
+                {v[f.k] ? <button type="button" className="btn-ghost btn-sm" onClick={() => set(f.k, "")}>Retirer</button> : null}
+                {!String(v[f.k] ?? "").startsWith("data:") && <input className="input min-w-[200px] flex-1" placeholder="ou coller un lien d'image (https://…)" aria-label={`Lien de l'image — ${f.l}`} value={String(v[f.k] ?? "")} onChange={(e) => set(f.k, e.target.value)} />}
               </div>
             </div>;
           return <label key={f.k} className={wrap}>{label}

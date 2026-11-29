@@ -25,7 +25,7 @@ export default function Header() {
   const first = (profil?.nom || user?.displayName || "").split(" ")[0];
   return (
     <>
-      <div className="bg-band text-band-ink">
+      <div className="bg-band text-band-ink print:hidden">
         <div className="page flex items-center justify-between gap-3 py-3">
           <Link href="/" className="flex min-w-0 items-center gap-3 text-band-ink no-underline">
             <Logo size={36} />
@@ -49,7 +49,7 @@ export default function Header() {
           </div>
         </div>
       </div>
-      <nav aria-label={L("Navigation principale", "Main navigation")} className="sticky top-0 z-30 border-b border-line bg-surface">
+      <nav aria-label={L("Navigation principale", "Main navigation")} className="sticky top-0 z-30 print:hidden border-b border-line bg-surface">
         <div className="page flex overflow-x-auto [scrollbar-width:none]">
           {links.map(([href, label]) => (
             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}

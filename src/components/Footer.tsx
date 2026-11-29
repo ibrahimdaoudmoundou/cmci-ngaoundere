@@ -12,7 +12,7 @@ export default function Footer() {
   const { L } = useLang();
   const mondial = v?.siteMondial || CMCI_GLOBAL_URL;
   return (
-    <footer className="mt-20 bg-band text-band-ink">
+    <footer className="mt-20 bg-band text-band-ink print:hidden">
       <div className="page grid gap-8 py-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
           <div className="flex items-center gap-3"><Logo size={34} /><span className="font-display text-lg">C.M.C.I. Ngaoundéré</span></div>
