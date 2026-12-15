@@ -1,7 +1,7 @@
 "use client";
 import { collection, doc, increment, updateDoc, writeBatch } from "firebase/firestore";
 import { useState } from "react";
-import { useAdmin } from "@/components/AdminShell";
+import { AdminPage, useAdmin } from "@/components/AdminShell";
 import { useToast } from "@/components/Providers";
 import { Empty, StatutBadge } from "@/components/ui";
 import { fbDb } from "@/lib/firebase";
@@ -57,7 +57,7 @@ function Card({ d }: { d: WithId<Demande> }) {
         <div className="flex items-center gap-2"><span className="text-xs text-muted">reçue le {fshort(d.cree)}</span><StatutBadge statut={d.statut} /></div>
       </div>
       <dl className="m-0 grid gap-x-5 gap-y-1.5 text-sm [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]">
-        {rows.map(([k, v]) => <div key={k}><dt className="text-[0.7rem] tracking-wide text-muted">{k}</dt><dd className="m-0 select-all [overflow-wrap:anywhere]">{v}</dd></div>)}
+        {rows.map(([k, v]) => <div key={k}><dt className="text-[0.75rem] text-muted">{k}</dt><dd className="m-0 select-all [overflow-wrap:anywhere]">{v}</dd></div>)}
       </dl>
       {d.message && <p className="rounded-md bg-surface-2 px-3 py-2 text-sm">{d.message}</p>}
       {(d.statut === "en_attente" || d.statut === "confirme") && (
@@ -78,20 +78,29 @@ function Card({ d }: { d: WithId<Demande> }) {
 
 export default function Demandes() {
   const { demandes, loading } = useAdmin();
-  const [type, setType] = useState("");
   const [stat, setStat] = useState("en_attente");
-  const list = demandes.filter((d) => (!type || d.type === type) && (!stat || d.statut === stat || (stat === "refuse" && d.statut === "annule")))
-    .sort((a, b) => b.cree.localeCompare(a.cree));
+  const by = (t: string) => demandes.filter((d) => !t || d.type === t);
+  const st = (l: typeof demandes) => l.filter((d) => !stat || d.statut === stat || (stat === "refuse" && d.statut === "annule"));
+  const att = (t: string) => by(t).filter((d) => d.statut === "en_attente").length;
+  const tabs = [
+    { id: "tout", label: "Toutes", count: att("") },
+    { id: "rdv", label: "Rendez-vous", count: att("rdv") },
+    { id: "inscription", label: "Inscriptions", count: att("inscription") },
+    { id: "commande", label: "Commandes de livres", count: att("commande") },
+  ];
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="field">Type<select className="input" value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">Tous</option><option value="rdv">Rendez-vous</option><option value="inscription">Inscriptions</option><option value="commande">Commandes de livres</option></select></label>
-        <label className="field">Statut<select className="input" value={stat} onChange={(e) => setStat(e.target.value)}>
-          <option value="en_attente">En attente</option><option value="confirme">Confirmées</option><option value="termine">Terminées</option><option value="refuse">Refusées / annulées</option><option value="">Toutes</option></select></label>
-        <p className="max-w-[46ch] text-sm text-muted">Demande reçue par téléphone ? Remplissez le formulaire public (Rendez-vous ou Librairie) au nom de la personne, depuis votre compte.</p>
-      </div>
-      {list.length ? list.map((d) => <Card key={d.id} d={d} />) : <Empty title={loading ? "Chargement…" : "Aucune demande dans cette liste"}>Les rendez-vous, inscriptions et réservations envoyés depuis le site arrivent ici.</Empty>}
-    </div>
+    <AdminPage title="Demandes" tabs={tabs}
+      description="Rendez-vous avec les pasteurs, inscriptions de nouveaux membres et réservations de livres envoyés depuis le site. Le chiffre de chaque onglet compte les demandes en attente."
+      actions={<label className="flex items-center gap-2 text-sm">Statut<select className="input w-auto" value={stat} onChange={(e) => setStat(e.target.value)}>
+        <option value="en_attente">En attente</option><option value="confirme">Confirmées</option><option value="termine">Terminées</option><option value="refuse">Refusées / annulées</option><option value="">Toutes</option></select></label>}>
+      {(tab) => {
+        const list = st(by(tab === "tout" ? "" : tab)).sort((a, b) => b.cree.localeCompare(a.cree));
+        return <>
+          {list.length ? <div className="grid gap-3 xl:grid-cols-2">{list.map((d) => <Card key={d.id} d={d} />)}</div>
+            : <Empty title={loading ? "Chargement…" : "Aucune demande dans cette liste"}>Les rendez-vous, inscriptions et réservations envoyés depuis le site arrivent ici.</Empty>}
+          <p className="text-sm text-muted">Demande reçue par téléphone ? Remplissez le formulaire public (Rendez-vous ou Librairie) au nom de la personne, depuis votre compte.</p>
+        </>;
+      }}
+    </AdminPage>
   );
 }

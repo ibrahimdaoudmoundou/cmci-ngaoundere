@@ -71,6 +71,7 @@ service cloud.firestore {
 
     // ---------- Registres internes ----------
     match /membres/{id}  { allow read, write: if isSecretariat(); }
+    match /ouvriers/{id} { allow read, write: if isSecretariat(); }
     match /biens/{id}    { allow read, write: if isTresorerie(); }
     match /finances/{id} {
       allow read, update, delete: if isTresorerie();

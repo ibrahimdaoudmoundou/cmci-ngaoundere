@@ -1,9 +1,11 @@
 import { BIEN_CATS, ETATS, FIN_IN, FIN_OUT, ROLES } from "./format";
 
+export const GROUPES_OUVRIERS = ["Candidat missionnaire", "Chef d'équipe d'évangélisation", "Intercesseur", "Ministre aux enfants", "Choriste", "Ouvrier de centre"];
+
 export type Opt = string | { v: string; l: string };
 export interface Field {
   k: string; l: string;
-  t?: "text" | "number" | "date" | "select" | "textarea" | "image" | "bool" | "email" | "tel" | "long";
+  t?: "text" | "number" | "date" | "select" | "textarea" | "image" | "bool" | "email" | "tel" | "long" | "tags";
   o?: Opt[] | ((centres: string[]) => Opt[]);
   req?: boolean; full?: boolean; hint?: string; step?: string; boolLabels?: [string, string];
 }
@@ -31,6 +33,7 @@ export const ENTITIES: Record<string, Entity> = {
   biens: {
     path: "biens", label: "bien", fields: [
       { k: "designation", l: "Désignation", req: true, full: true },
+      { k: "code", l: "Code d'inventaire", hint: "attribué automatiquement si vide (CMCI-0001…)" },
       { k: "categorie", l: "Catégorie", t: "select", o: BIEN_CATS },
       { k: "centre", l: "Emplacement", t: "select", o: withSiege },
       { k: "quantite", l: "Quantité", t: "number" },
@@ -54,6 +57,18 @@ export const ENTITIES: Record<string, Entity> = {
       { k: "piece", l: "N° de pièce / reçu" },
     ],
   },
+  ouvriers: {
+    path: "ouvriers", label: "ouvrier", fields: [
+      { k: "nom", l: "Nom et prénom", req: true, full: true },
+      { k: "localite", l: "Localité" },
+      { k: "centre", l: "Centre", t: "select", o: (c) => ["", ...c] },
+      { k: "conversion", l: "Année de conversion", t: "number" },
+      { k: "tel", l: "Téléphone", t: "tel" },
+      { k: "tel2", l: "Autre téléphone", t: "tel" },
+      { k: "groupes", l: "Groupes", t: "tags", o: GROUPES_OUVRIERS, full: true },
+      { k: "note", l: "Observations", t: "textarea", full: true },
+    ],
+  },
   pasteurs: {
     path: "pasteurs", label: "pasteur ou responsable", fields: [
       { k: "nom", l: "Nom", req: true },
@@ -73,7 +88,8 @@ export const ENTITIES: Record<string, Entity> = {
       { k: "quartier", l: "Quartier" },
       { k: "responsable", l: "Responsable" },
       { k: "tel", l: "Contact du centre" },
-      { k: "horaires", l: "Horaires des cultes", full: true },
+      { k: "fideles", l: "Nombre approximatif de fidèles", t: "number" },
+      { k: "horaires", l: "Horaires des réunions", t: "textarea", full: true, hint: "une réunion par ligne" },
       { k: "adresse", l: "Repère / adresse", full: true },
       { k: "lat", l: "Latitude", t: "number", step: "0.00001", hint: "ex. 7.32260" },
       { k: "lng", l: "Longitude", t: "number", step: "0.00001", hint: "ex. 13.58470" },
@@ -161,6 +177,7 @@ export const ENTITIES: Record<string, Entity> = {
 
 export const DEFAULTS: Record<string, Record<string, unknown>> = {
   membres: { role: "Membre", actif: "Actif", sexe: "Homme" },
+  ouvriers: { groupes: [] },
   biens: { quantite: 1, etat: "Bon état", categorie: BIEN_CATS[0], centre: "Siège", origine: "Achat" },
   finances: { type: "entree", categorie: FIN_IN[0], mode: "Espèces", centre: "Siège" },
   pasteurs: { rdv: true, titre: "Pasteur" },

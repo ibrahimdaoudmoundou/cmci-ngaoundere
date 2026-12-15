@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useAdmin } from "@/components/AdminShell";
+import { AdminPage, useAdmin } from "@/components/AdminShell";
 import { Empty } from "@/components/ui";
 import { ImportButton, PrintButton, PrintHead, printRecu } from "@/components/AdminTools";
 import { useToast } from "@/components/Providers";
@@ -10,7 +10,7 @@ import type { Operation } from "@/lib/types";
 
 const sum = (l: Operation[], t: "entree" | "sortie") => l.filter((f) => (t === "sortie" ? f.type === "sortie" : f.type !== "sortie")).reduce((s, f) => s + (Number(f.montant) || 0), 0);
 
-export default function Finances() {
+function MoisView() {
   const { finances, centreNames, edit } = useAdmin();
   const [mois, setMois] = useState(ym(today()));
   const [centre, setCentre] = useState("");
@@ -41,9 +41,7 @@ export default function Finances() {
       <div className="flex flex-wrap items-end gap-2.5 print:hidden">
         <label className="field">Mois<input type="month" className="input" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} /></label>
         <label className="field">Centre<select className="input" value={centre} onChange={(e) => setCentre(e.target.value)}><option value="">Tous</option>{["Siège", ...centreNames].map((n) => <option key={n}>{n}</option>)}</select></label>
-        <button className="btn" onClick={() => edit("finances")}>Enregistrer une opération</button>
-        <button className="btn-ghost" onClick={() => exportEntity("finances", rows)}>Exporter le mois (Excel/CSV)</button>
-        <ImportButton entity="finances" />
+        <button className="btn-ghost" onClick={() => exportEntity("finances", rows)}>Exporter le mois (Excel)</button>
         <PrintButton label="Imprimer le rapport du mois" />
       </div>
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -53,7 +51,7 @@ export default function Finances() {
         <div className="tile"><span className="text-sm text-muted">Solde cumulé fin de mois</span><span className={`tile-v ${sol < 0 ? "text-bad" : ""}`}>{fcfa(sol)}</span></div>
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="panel grid gap-3"><div className="eyebrow">Six derniers mois</div>
+        <div className="panel grid gap-3"><div className="intertitre">Six derniers mois</div>
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Entrées et sorties des six derniers mois" className="h-auto w-full">
             {[0, 1, 2, 3, 4].map((i) => { const v = (nice * i) / 4; return <g key={i}><line x1={L} x2={W - 6} y1={y(v)} y2={y(v)} className="stroke-line" /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="10.5" className="fill-muted font-mono">{short(v)}</text></g>; })}
             {data.map((d, i) => { const x = L + i * cw + cw / 2; const lab = new Date(`${d.k}-15`).toLocaleDateString("fr-FR", { month: "short" });
@@ -64,7 +62,7 @@ export default function Finances() {
           </svg>
           <div className="flex gap-4 text-xs text-muted"><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-green" />Entrées</span><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-gold" />Sorties</span></div>
         </div>
-        <div className="panel grid content-start gap-2.5"><div className="eyebrow">Répartition du mois</div>
+        <div className="panel grid content-start gap-2.5"><div className="intertitre">Répartition du mois</div>
           {Object.keys(cats).length ? Object.entries(cats).sort((a, b) => b[1].v - a[1].v).map(([k, c]) => (
             <div key={k} className="grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_100px] items-center gap-2.5 text-sm">
               <span className="truncate">{k.split("|")[1]}</span>
@@ -87,5 +85,60 @@ export default function Finances() {
         </table></div>
       ) : <Empty title="Aucune opération pour ce mois">Enregistrez dîmes, offrandes, dons et dépenses pour tenir la caisse à jour.</Empty>}
     </div>
+  );
+}
+
+const MOIS = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+
+function AnneeView() {
+  const { finances, centreNames } = useAdmin();
+  const years = [...new Set([today().slice(0, 4), ...finances.map((f) => String(f.date).slice(0, 4))])].filter((y) => /^\d{4}$/.test(y)).sort().reverse();
+  const [an, setAn] = useState(today().slice(0, 4));
+  const [centre, setCentre] = useState("");
+  const l = finances.filter((f) => String(f.date).startsWith(an) && (!centre || f.centre === centre));
+  const m = MOIS.map((_, i) => { const k = `${an}-${String(i + 1).padStart(2, "0")}`; const x = l.filter((f) => ym(f.date) === k); return { i: sum(x, "entree"), o: sum(x, "sortie") }; });
+  const cats = (t: "entree" | "sortie") => {
+    const o: Record<string, number> = {};
+    l.filter((f) => (t === "sortie" ? f.type === "sortie" : f.type !== "sortie")).forEach((f) => { const k = f.categorie || "Autre"; o[k] = (o[k] || 0) + (Number(f.montant) || 0); });
+    return Object.entries(o).sort((a, b) => b[1] - a[1]);
+  };
+  const ti = sum(l, "entree"), to = sum(l, "sortie");
+  return (
+    <div className="grid gap-5">
+      <PrintHead title={`Bilan financier ${an}`} sub={centre || "Siège et tous les centres"} />
+      <div className="flex flex-wrap items-end gap-2.5 print:hidden">
+        <label className="field">Année<select className="input" value={an} onChange={(e) => setAn(e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</select></label>
+        <label className="field">Centre<select className="input" value={centre} onChange={(e) => setCentre(e.target.value)}><option value="">Tous</option>{["Siège", ...centreNames].map((n) => <option key={n}>{n}</option>)}</select></label>
+        <PrintButton label="Imprimer le bilan annuel" />
+      </div>
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-3">
+        <div className="tile"><span className="text-sm text-muted">Entrées {an}</span><span className="tile-v text-ok">{fcfa(ti)}</span></div>
+        <div className="tile"><span className="text-sm text-muted">Sorties {an}</span><span className="tile-v text-bad">{fcfa(to)}</span></div>
+        <div className="tile col-span-2 lg:col-span-1"><span className="text-sm text-muted">Résultat de l&apos;année</span><span className={`tile-v ${ti - to < 0 ? "text-bad" : ""}`}>{fcfa(ti - to)}</span></div>
+      </div>
+      <div className="tbl-box"><table className="tbl">
+        <thead><tr><th>Mois</th><th className="num">Entrées</th><th className="num">Sorties</th><th className="num">Résultat</th></tr></thead>
+        <tbody>{m.map((x, i) => <tr key={i}><td>{MOIS[i]}</td><td className={`num ${x.i ? "text-ok" : "text-muted"}`}>{x.i ? num(x.i) : "—"}</td><td className={`num ${x.o ? "text-bad" : "text-muted"}`}>{x.o ? num(x.o) : "—"}</td><td className={`num ${x.i - x.o < 0 ? "text-bad" : ""}`}>{x.i || x.o ? num(x.i - x.o) : "—"}</td></tr>)}
+          <tr><td className="font-semibold">Total</td><td className="num font-semibold">{num(ti)}</td><td className="num font-semibold">{num(to)}</td><td className="num font-semibold">{num(ti - to)}</td></tr></tbody>
+      </table></div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {([["entree", "Entrées par catégorie"], ["sortie", "Sorties par catégorie"]] as const).map(([t, title]) => (
+          <div key={t} className="panel grid content-start gap-2"><h2 className="text-xl">{title}</h2>
+            {cats(t).length ? cats(t).map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-line pb-1.5 text-sm last:border-0"><span>{k}</span><span className="font-mono">{num(v)}</span></div>)
+              : <p className="text-sm text-muted">Aucune opération.</p>}
+          </div>))}
+      </div>
+    </div>
+  );
+}
+
+export default function Finances() {
+  const { edit, finances } = useAdmin();
+  const tabs = [{ id: "mois", label: "Mois en cours" }, { id: "annee", label: "Bilan annuel" }];
+  return (
+    <AdminPage title="Finances" description="Dîmes, offrandes, dons, ventes et dépenses de l'église et de ses centres. Chaque entrée peut donner un reçu imprimé." tabs={tabs}
+      actions={<><ImportButton entity="finances" /><button className="btn" onClick={() => edit("finances")}>Enregistrer une opération</button></>}>
+      {(tab) => (tab === "annee" ? <AnneeView /> : finances ? <MoisView /> : null)}
+    </AdminPage>
   );
 }

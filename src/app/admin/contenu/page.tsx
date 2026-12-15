@@ -1,34 +1,16 @@
 "use client";
 import { deleteDoc, doc, setDoc } from "firebase/firestore";
-import { useEffect, useState, type ReactNode } from "react";
-import { useAdmin } from "@/components/AdminShell";
+import { useEffect, useState } from "react";
+import { AdminPage, useAdmin } from "@/components/AdminShell";
 import { useToast } from "@/components/Providers";
-import { ExampleBadge } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fbDb } from "@/lib/firebase";
-import { fcfa, fshort, num, nowIso } from "@/lib/format";
+import { nowIso } from "@/lib/format";
 import { useCollection, useDocument } from "@/lib/hooks";
 import { initialiserDonnees } from "@/lib/seed";
-import { sortPasteurs, sortProgramme } from "@/lib/sort";
 import type { SiteConfig, Vision } from "@/lib/types";
 import { VISION_DEFAUT } from "@/lib/vision";
 import { CMCI_GLOBAL_URL } from "@/lib/format";
-
-type Col<T> = [string, (x: T) => ReactNode];
-function Block<T extends { id: string }>({ title, entity, list, cols }: { title: string; entity: string; list: T[]; cols: Col<T>[] }) {
-  const { edit } = useAdmin();
-  return (
-    <section className="grid gap-2.5">
-      <div className="flex items-center justify-between gap-3"><h3 className="text-xl">{title}</h3><button className="btn btn-sm" onClick={() => edit(entity)}>Ajouter</button></div>
-      <div className="tbl-box"><table className="tbl">
-        {list.length ? <>
-          <thead><tr>{cols.map(([h]) => <th key={h}>{h}</th>)}<th /></tr></thead>
-          <tbody>{list.map((x) => <tr key={x.id}>{cols.map(([h, f]) => <td key={h}>{f(x)}</td>)}<td className="text-right"><button className="btn-ghost btn-sm" onClick={() => edit(entity, x)}>Modifier</button></td></tr>)}</tbody>
-        </> : <tbody><tr><td className="text-muted">Rien pour le moment.</td></tr></tbody>}
-      </table></div>
-    </section>
-  );
-}
 
 function ConfigForm() {
   const toast = useToast();
@@ -47,6 +29,7 @@ function ConfigForm() {
       {f("tel", "Téléphone du secrétariat")}{f("whatsapp", "WhatsApp")}{f("email", "E-mail")}{f("horaires", "Horaires du secrétariat", " — ex. Lun–Sam, 9 h – 16 h")}
       {f("adresse", "Adresse du siège", undefined, true)}
       {f("momo", "Offrandes et dîmes par Mobile Money", " — numéros Orange Money / MTN MoMo et nom du titulaire", true)}
+      {f("facebook", "Page Facebook", " — nom ou lien")}{f("youtube", "Chaîne YouTube", " — nom ou lien")}
       {f("messageAccueil", "Verset ou message d'accueil", " — laisser vide pour Matthieu 28:19", true, true)}
       <div className="sm:col-span-2"><button className="btn">Enregistrer les coordonnées</button></div>
     </form>
@@ -109,33 +92,37 @@ function Admins() {
 
 export default function Contenu() {
   const { droits } = useAuth();
-  const { pasteurs, centres, livres, programme } = useAdmin();
+  const { pasteurs, centres, departements } = useAdmin();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const vide = !pasteurs.length && !centres.length;
+  const tabs = [{ id: "coordonnees", label: "Coordonnées" }, { id: "vision", label: "Vision et histoire" }, { id: "import", label: "Contenu de l'église" }, ...(droits.admin ? [{ id: "admins", label: "Administrateurs" }] : [])];
   return (
-    <div className="grid gap-7">
-      <div className={`notice ${vide ? "" : "bg-surface-2"}`}>
-        <span className="max-w-[80ch]"><b>{vide ? "Base vide. " : ""}Contenu de l&apos;église (documents 2025–2026).</b> Installe ou complète : les pasteurs Samuel Yadiaya et Baha Jacques avec les responsables des centres, les 11 centres de la ville, le programme régulier (cultes, enseignement du mardi, intercession du mercredi), 6 départements (jeunesse, School Conquest, enfants, miséricorde, intercession, évangélisation), 4 localités (Meiganga, Mbaka, Tignère, Ngaoundal) et 5 articles avec photos. Ce que vous avez déjà modifié dans la gestion n&apos;est jamais écrasé.</span>
-        <button className="btn btn-sm" disabled={busy} onClick={async () => {
-          setBusy(true);
-          try { const r = await initialiserDonnees(); toast(`${r.ecrits} élément(s) installé(s)${r.gardes ? `, ${r.gardes} déjà modifié(s) conservé(s)` : ""}`); }
-          catch (e) { console.warn(e); toast("Import impossible : vérifiez vos droits et les règles Firestore."); }
-          setBusy(false);
-        }}>{busy ? "Import en cours…" : "Importer le contenu de l'église"}</button>
-      </div>
-      <VisionForm />
-      <ConfigForm />
-      <Block title="Pasteurs et responsables" entity="pasteurs" list={sortPasteurs(pasteurs)} cols={[
-        ["Nom", (x) => <b className="font-semibold">{x.nom}</b>], ["Titre", (x) => x.titre], ["Centre", (x) => x.centre], ["Rendez-vous", (x) => (x.rdv === false ? "Non" : "Oui")]]} />
-      <Block title="Centres rattachés" entity="centres" list={centres} cols={[
-        ["Centre", (x) => <b className="font-semibold">{x.nom}</b>], ["Responsable", (x) => x.responsable || "—"], ["Horaires", (x) => x.horaires || "—"],
-        ["Position", (x) => x.lat !== "" && x.lat != null ? <><span className="font-mono text-xs">{String(x.lat)}, {String(x.lng)}</span>{x.approx && <ExampleBadge show />}</> : "—"]]} />
-      <Block title="Livres de la librairie" entity="livres" list={[...livres].sort((a, b) => a.titre.localeCompare(b.titre))} cols={[
-        ["Titre", (x) => <b className="font-semibold">{x.titre}</b>], ["Prix", (x) => <span className="font-mono">{fcfa(x.prix)}</span>], ["Stock", (x) => <span className="font-mono">{num(x.stock)}</span>], ["Affichage", (x) => (x.visible === false ? "Masqué" : "En vente")]]} />
-      <Block title="Programme et activités" entity="programme" list={sortProgramme(programme, true)} cols={[
-        ["Activité", (x) => <><b className="font-semibold">{x.titre}</b><ExampleBadge show={x.exemple} /></>], ["Quand", (x) => `${x.date ? fshort(x.date) : x.jour || ""} ${x.heure || ""}`], ["Lieu", (x) => x.lieu]]} />
-      {droits.admin && <Admins />}
-    </div>
+    <AdminPage title="Site et vision" tabs={tabs} description="Ce que le public voit de l'église : coordonnées, dons par Mobile Money, vision, histoire. Et les comptes qui ont accès à la gestion.">
+      {(tab) => tab === "vision" ? <VisionForm /> : tab === "admins" ? <Admins /> : tab === "import" ? (
+        <div className="panel grid max-w-[900px] gap-4">
+          <h2 className="text-xl">Importer le contenu de l&apos;église</h2>
+          {vide && <p className="notice">La base est encore vide : commencez par ici.</p>}
+          <p className="text-[0.95rem]">Installe les informations de la fiche de collecte et des documents de l&apos;église :</p>
+          <ul className="m-0 grid list-disc gap-1 pl-5 text-[0.95rem]">
+            <li>coordonnées, numéros Mobile Money et verset d&apos;accueil ;</li>
+            <li>vision, mission, valeurs et histoire de l&apos;église depuis 1984 ;</li>
+            <li>le Pasteur Samuel Yadiaya et les 11 pasteurs et responsables de centre ;</li>
+            <li>les 11 centres avec responsables, horaires, repères et nombre de fidèles ;</li>
+            <li>le programme de la semaine et la Traversée du 31 décembre ;</li>
+            <li>les 11 départements avec responsables et adjoints ;</li>
+            <li>les localités de l&apos;œuvre missionnaire et 8 articles.</li>
+          </ul>
+          <p className="text-sm text-muted">Ce que vous avez déjà modifié dans la gestion n&apos;est jamais écrasé. Les numéros de téléphone internes des pasteurs et la liste des ouvriers ne sont pas dans ce contenu public : importez-les depuis les fichiers Excel fournis (Pasteurs et centres › Compléter depuis Excel ; Ouvriers et missionnaires › Importer).</p>
+          <p className="text-sm text-muted">Aujourd&apos;hui : {pasteurs.length} pasteur(s), {centres.length} centre(s), {departements.length} département(s).</p>
+          <div><button className="btn" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try { const r = await initialiserDonnees(); toast(`${r.ecrits} élément(s) installé(s)${r.gardes ? `, ${r.gardes} déjà modifié(s) conservé(s)` : ""}`); }
+            catch (e) { console.warn(e); toast("Import impossible : vérifiez vos droits et les règles Firestore."); }
+            setBusy(false);
+          }}>{busy ? "Import en cours…" : "Importer le contenu de l'église"}</button></div>
+        </div>
+      ) : <ConfigForm />}
+    </AdminPage>
   );
 }

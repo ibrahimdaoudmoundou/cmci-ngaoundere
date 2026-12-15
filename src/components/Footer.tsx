@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useDocument } from "@/lib/hooks";
 import { useLang } from "@/lib/i18n";
 import { CMCI_GLOBAL_URL } from "@/lib/format";
@@ -11,6 +12,8 @@ export default function Footer() {
   const { data: v } = useDocument<Vision>("config/vision");
   const { L } = useLang();
   const mondial = v?.siteMondial || CMCI_GLOBAL_URL;
+  const path = usePathname();
+  if (path.startsWith("/admin")) return null;
   return (
     <footer className="mt-20 bg-band text-band-ink print:hidden">
       <div className="page grid gap-8 py-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">

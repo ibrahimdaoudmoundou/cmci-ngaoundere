@@ -33,7 +33,8 @@ export default function Centres() {
               <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
                 {c.quartier && <><dt className="text-muted">{L("Quartier", "District")}</dt><dd className="m-0">{c.quartier}</dd></>}
                 <dt className="text-muted">{L("Responsable", "Leader")}</dt><dd className="m-0">{c.responsable || L("À désigner", "To be appointed")}</dd>
-                <dt className="text-muted">{L("Horaires", "Times")}</dt><dd className="m-0">{c.horaires || L("À communiquer", "To be announced")}</dd>
+                <dt className="text-muted">{L("Réunions", "Meetings")}</dt><dd className="m-0 whitespace-pre-line">{c.horaires || L("À communiquer", "To be announced")}</dd>
+                {c.fideles ? <><dt className="text-muted">{L("Fidèles", "Members")}</dt><dd className="m-0">≈ {Number(c.fideles).toLocaleString("fr-FR")}</dd></> : null}
                 {c.adresse && <><dt className="text-muted">{L("Repère", "Landmark")}</dt><dd className="m-0">{c.adresse}</dd></>}
                 {c.tel && <><dt className="text-muted">Contact</dt><dd className="m-0 select-all">{c.tel}</dd></>}
               </dl>

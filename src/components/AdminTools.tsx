@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { collection, doc, writeBatch } from "firebase/firestore";
+import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
 import { fbDb } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { ENTITIES, DEFAULTS } from "@/lib/entities";
 import { downloadCsv } from "@/lib/csv";
-import { parseCsv, planImport, type ImportPlan } from "@/lib/csvImport";
+import { norm, parseCsv, planImport, type ImportPlan } from "@/lib/csvImport";
 import { enLettres } from "@/lib/lettres";
 import { fcfa, fdate, nowIso, num } from "@/lib/format";
 import type { Operation } from "@/lib/types";
@@ -13,15 +13,18 @@ import { Modal } from "./ui";
 import { useToast } from "./Providers";
 
 /** Bouton + fenêtre d'import d'un fichier Excel (CSV) dans un registre. */
-export function ImportButton({ entity }: { entity: "membres" | "biens" | "finances" }) {
+export function ImportButton({ entity, label = "Importer depuis Excel" }: { entity: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button className="btn-ghost print:hidden" onClick={() => setOpen(true)}>Importer depuis Excel</button>
+    <button className="btn-ghost print:hidden" onClick={() => setOpen(true)}>{label}</button>
     {open && <ImportModal entity={entity} onClose={() => setOpen(false)} />}
   </>;
 }
 
-function ImportModal({ entity, onClose }: { entity: "membres" | "biens" | "finances"; onClose: () => void }) {
+/** Registres où une ligne dont le nom existe déjà complète la fiche au lieu d'en créer une seconde. */
+const UPSERT = ["membres", "ouvriers", "pasteurs"];
+
+function ImportModal({ entity, onClose }: { entity: string; onClose: () => void }) {
   const E = ENTITIES[entity];
   const toast = useToast();
   const { user } = useAuth();
@@ -30,12 +33,21 @@ function ImportModal({ entity, onClose }: { entity: "membres" | "biens" | "finan
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const cols = E.fields.filter((f) => f.t !== "image");
+  const [existing, setExisting] = useState<Map<string, { id: string; data: Record<string, unknown> }> | null>(null);
+  const isUp = UPSERT.includes(entity);
+  const known = (r: Record<string, unknown>) => existing?.get(norm(String(r.nom || "")));
 
   async function read(f: File) {
     setErr(""); setFile(f.name);
     if (!/\.(csv|txt)$/i.test(f.name)) { setPlan(null); setErr("Enregistrez d'abord le fichier Excel au format « CSV UTF-8 (délimité par des points-virgules) », puis choisissez-le ici."); return; }
     const p = planImport(entity, parseCsv(await f.text()));
     if (!p.fields.some(Boolean)) { setPlan(null); setErr("Aucune colonne reconnue. Utilisez le modèle : la première ligne doit contenir les titres de colonnes."); return; }
+    if (isUp) {
+      const snap = await getDocs(collection(fbDb(), E.path));
+      const m = new Map<string, { id: string; data: Record<string, unknown> }>();
+      snap.forEach((d) => m.set(norm(String(d.data().nom || "")), { id: d.id, data: d.data() }));
+      setExisting(m);
+    }
     setPlan(p);
   }
 
@@ -46,7 +58,14 @@ function ImportModal({ entity, onClose }: { entity: "membres" | "biens" | "finan
       const db = fbDb(); const par = user?.displayName || user?.email || "";
       for (let i = 0; i < plan.records.length; i += 400) {
         const b = writeBatch(db);
-        plan.records.slice(i, i + 400).forEach((r) => b.set(doc(collection(db, E.path)), { ...DEFAULTS[entity], ...r, exemple: false, importe: true, cree: nowIso(), maj: nowIso(), par }));
+        plan.records.slice(i, i + 400).forEach((r) => {
+          const k = known(r);
+          if (k) {
+            const upd: Record<string, unknown> = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== "" && !(Array.isArray(v) && !v.length)));
+            for (const [key, v] of Object.entries(upd)) if (Array.isArray(v) && Array.isArray(k.data[key])) upd[key] = [...new Set([...(k.data[key] as string[]), ...v])];
+            b.set(doc(db, E.path, k.id), { ...upd, maj: nowIso(), par }, { merge: true });
+          } else b.set(doc(collection(db, E.path)), { ...DEFAULTS[entity], ...r, exemple: false, importe: true, cree: nowIso(), maj: nowIso(), par });
+        });
         await b.commit();
       }
       toast(`${plan.records.length} ligne(s) importée(s)`); onClose();
@@ -54,7 +73,7 @@ function ImportModal({ entity, onClose }: { entity: "membres" | "biens" | "finan
   }
 
   return (
-    <Modal title={`Importer des ${entity} depuis Excel`} onClose={onClose}>
+    <Modal title={`Importer : ${E.label}s depuis Excel`} onClose={onClose}>
       <ol className="m-0 grid list-decimal gap-1.5 pl-5 text-sm">
         <li>Téléchargez le modèle, remplissez une ligne par {E.label}.</li>
         <li>Dans Excel : Fichier › Enregistrer sous › « CSV UTF-8 ».</li>
@@ -66,12 +85,12 @@ function ImportModal({ entity, onClose }: { entity: "membres" | "biens" | "finan
         {file && <span className="text-sm text-muted">{file}</span>}
       </div>
       {plan && <div className="grid gap-2 text-sm">
-        <p><strong>{num(plan.records.length)}</strong> ligne(s) prête(s) à importer.{plan.unknown.length > 0 && <span className="text-muted"> Colonnes ignorées : {plan.unknown.join(", ")}.</span>}</p>
+        <p><strong>{num(plan.records.length)}</strong> ligne(s) prête(s) à importer{isUp && existing ? <> : <strong>{num(plan.records.filter((r) => !known(r)).length)}</strong> nouvelle(s), <strong>{num(plan.records.filter((r) => known(r)).length)}</strong> fiche(s) existante(s) complétée(s) (même nom)</> : null}.{plan.unknown.length > 0 && <span className="text-muted"> Colonnes ignorées : {plan.unknown.join(", ")}.</span>}</p>
         {plan.errors.slice(0, 5).map((e) => <p key={e} className="text-warn">{e}</p>)}
         {plan.errors.length > 5 && <p className="text-warn">… et {plan.errors.length - 5} autre(s) ligne(s) ignorée(s).</p>}
         {plan.records.length > 0 && <div className="tbl-box max-h-56"><table className="tbl">
           <thead><tr>{plan.fields.filter(Boolean).map((f) => <th key={f!.k}>{f!.l}</th>)}</tr></thead>
-          <tbody>{plan.records.slice(0, 5).map((r, i) => <tr key={i}>{plan.fields.filter(Boolean).map((f) => <td key={f!.k}>{String(r[f!.k] ?? "")}</td>)}</tr>)}</tbody>
+          <tbody>{plan.records.slice(0, 5).map((r, i) => <tr key={i}>{plan.fields.filter(Boolean).map((f) => <td key={f!.k}>{Array.isArray(r[f!.k]) ? (r[f!.k] as string[]).join(", ") : String(r[f!.k] ?? "")}</td>)}</tr>)}</tbody>
         </table></div>}
       </div>}
       {err && <p role="alert" className="text-sm text-bad">{err}</p>}

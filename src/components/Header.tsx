@@ -23,6 +23,7 @@ export default function Header() {
   ];
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const first = (profil?.nom || user?.displayName || "").split(" ")[0];
+  if (path.startsWith("/admin")) return null;
   return (
     <>
       <div className="bg-band text-band-ink print:hidden">

@@ -24,7 +24,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
+export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
 
 function toDate(s: string): string {
   s = s.trim(); if (!s) return "";
@@ -56,6 +56,10 @@ export function planImport(entity: string, rows: string[][]): ImportPlan {
       if (!f) return; const raw = (r[i] ?? "").trim();
       if (f.t === "number") o[f.k] = toNum(raw);
       else if (f.t === "date") o[f.k] = toDate(raw);
+      else if (f.t === "tags") {
+        const opts = (Array.isArray(f.o) ? f.o : []).map((x) => (typeof x === "string" ? x : x.v));
+        o[f.k] = raw.split(/[,|/+]/).map((x) => x.trim()).filter(Boolean).map((x) => opts.find((v) => norm(v).startsWith(norm(x).slice(0, 8))) || x);
+      }
       else if (f.t === "bool") o[f.k] = !/^(non|false|0|masqu|brouillon|pas)/i.test(raw);
       else if (entity === "finances" && f.k === "type") o[f.k] = /sort|d[ée]pense|out/i.test(raw) ? "sortie" : "entree";
       else o[f.k] = raw;

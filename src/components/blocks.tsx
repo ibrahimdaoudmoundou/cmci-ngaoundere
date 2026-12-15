@@ -30,7 +30,7 @@ export function PastorBlock({ p, big = false }: { p?: WithId<Pasteur>; big?: boo
 
 export function ContactBlock({ c }: { c: SiteConfig | null }) {
   const { L } = useLang();
-  const rows = ([[L("Téléphone", "Phone"), c?.tel], ["WhatsApp", c?.whatsapp], ["E-mail", c?.email], [L("Secrétariat", "Office hours"), c?.horaires], [L("Siège", "Headquarters"), c?.adresse], [L("Offrandes Mobile Money", "Mobile Money offerings"), c?.momo]] as const).filter((r) => r[1]);
+  const rows = ([[L("Téléphone", "Phone"), c?.tel], ["WhatsApp", c?.whatsapp], ["E-mail", c?.email], [L("Secrétariat", "Office hours"), c?.horaires], [L("Siège", "Headquarters"), c?.adresse], [L("Offrandes Mobile Money", "Mobile Money offerings"), c?.momo], ["Facebook", c?.facebook], ["YouTube", c?.youtube]] as const).filter((r) => r[1]);
   if (!rows.length) return <p className="text-muted">{L("Les coordonnées du secrétariat seront affichées ici.", "The church office contact details will appear here.")}</p>;
   return (
     <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">

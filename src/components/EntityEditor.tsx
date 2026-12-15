@@ -12,7 +12,7 @@ import { useToast } from "./Providers";
 
 type Rec = Record<string, unknown> & { id?: string };
 
-export default function EntityEditor({ entity, item, centres, onClose }: { entity: string; item?: Rec | null; centres: string[]; onClose: () => void }) {
+export default function EntityEditor({ entity, item, centres, onClose, nextCode }: { entity: string; item?: Rec | null; centres: string[]; onClose: () => void; nextCode?: () => string }) {
   const E = ENTITIES[entity];
   const toast = useToast();
   const { user } = useAuth();
@@ -58,12 +58,14 @@ export default function EntityEditor({ entity, item, centres, onClose }: { entit
       let val = v[f.k];
       if (f.t === "number") val = val === "" || val === undefined || val === null ? "" : Number(val);
       else if (f.t === "bool") val = val === true || val === "true";
+      else if (f.t === "tags") val = Array.isArray(val) ? val : [];
       else val = String(val ?? "").trim();
       if (f.req && (val === "" || (f.t === "number" && Number.isNaN(val)))) { setErr(`Le champ « ${f.l} » est obligatoire.`); return; }
       out[f.k] = val;
     }
     if (entity === "finances" && !(Number(out.montant) > 0)) { setErr("Le montant doit être supérieur à zéro."); return; }
     if (entity === "livres" && Number(out.prix) < 0) { setErr("Le prix ne peut pas être négatif."); return; }
+    if (entity === "biens" && !out.code && nextCode) out.code = nextCode();
     out.exemple = false; out.maj = nowIso(); out.par = user?.displayName || user?.email || "";
     setBusy(true);
     try {
@@ -104,6 +106,13 @@ export default function EntityEditor({ entity, item, centres, onClose }: { entit
               <select id={id} className="input" value={String(v[f.k] ?? "")} onChange={(e) => set(f.k, e.target.value)}>
                 {options(f).map((o) => { const val = typeof o === "string" ? o : o.v; const l = typeof o === "string" ? o || "—" : o.l; return <option key={val} value={val}>{l}</option>; })}
               </select></label>;
+          if (f.t === "tags") {
+            const cur = Array.isArray(v[f.k]) ? (v[f.k] as string[]) : [];
+            return <fieldset key={f.k} className={`${wrap} m-0 border-0 p-0`}><legend className="mb-1.5 text-[0.84rem] font-semibold">{f.l}</legend>
+              <div className="flex flex-wrap gap-2">{options(f).map((o) => { const val = typeof o === "string" ? o : o.v; const on = cur.includes(val);
+                return <label key={val} className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm font-normal ${on ? "border-green bg-gold-soft" : "border-line"}`}>
+                  <input type="checkbox" checked={on} onChange={() => set(f.k, on ? cur.filter((x) => x !== val) : [...cur, val])} />{typeof o === "string" ? o : o.l}</label>; })}</div></fieldset>;
+          }
           if (f.t === "bool")
             return <label key={f.k} className={wrap}>{label}
               <select id={id} className="input" value={v[f.k] === false || v[f.k] === "false" ? "false" : "true"} onChange={(e) => set(f.k, e.target.value === "true")}>

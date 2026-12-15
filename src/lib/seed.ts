@@ -4,8 +4,10 @@ import { fbDb } from "./firebase";
 import { nowIso } from "./format";
 
 /**
- * Contenu de l'église tiré de ses documents (présentation 2025, semaine de la jeunesse 2026,
- * rapport du ministère aux enfants 2025, fardeaux des camps).
+ * Contenu public de l'église tiré de ses documents : fiche de collecte (décembre 2026), histoire de l'église
+ * (témoignages des sœurs Annette Alladoum et Blanchette Mandeng), présentation 2025, semaine de la jeunesse 2026,
+ * rapport du ministère aux enfants 2025, fardeaux des camps et statistiques de l'ECSD-MNE 2021.
+ * Aucun numéro interne ni liste nominative ici : ce fichier est public (dépôt GitHub).
  *
  * L'import est sans risque : un élément déjà modifié dans « Gestion » (champ « maj ») n'est jamais écrasé.
  * Les positions de centres et de localités marquées « approx » sont à vérifier sur place.
@@ -14,94 +16,162 @@ type Docs = Record<string, DocumentData>;
 
 const P = (s: string) => s.trim().replace(/\n +/g, "\n");
 
-const CONFIG: DocumentData = { adresse: "Hall de Haut-Plateau, Ngaoundéré, Adamaoua, Cameroun" };
+/** Coordonnées publiques (fiche de collecte remplie par l'église, décembre 2026). */
+const CONFIG: DocumentData = {
+  tel: "693 28 96 97 · 653 56 37 37", whatsapp: "693 28 96 97", email: "cmcingaoundere@gmail.com",
+  horaires: "Du lundi au samedi, 9 h – 17 h",
+  adresse: "Centre chrétien de Haut-Plateau (entrée Mbideng), Ngaoundéré, Adamaoua, Cameroun",
+  momo: "Orange Money : 695 94 72 94 · MTN MoMo : 678 12 42 52 — au nom de Yomani Albertine",
+  facebook: "Cmci Ngaoundere", youtube: "Cmci Ngaoundéré",
+  messageAccueil: "« Allez donc dans le monde entier, faites des disciples parmi tous les peuples, baptisez-les au nom du Père, du Fils et du Saint-Esprit, et apprenez-leur à obéir à tout ce que je vous ai prescrit. Et voici : je suis moi-même avec vous chaque jour, jusqu'à la fin du monde. » Matthieu 28:19-20",
+};
 
-const resp = (nom: string, centre: string, ordre: number, titre = "Pasteur") =>
-  ({ nom, titre, centre, ordre, rdv: true, photo: "", tel: "", bio: `${titre} du centre ${centre}.`, bio_en: `${titre === "Pasteur" ? "Pastor" : "Leader"} of the ${centre} centre.` });
+/** Présentation de l'église locale (page « Notre église »). Vision, mission et valeurs : textes validés par l'église. */
+const VISION: DocumentData = {
+  histoireLocale: P(`L'Église à Ngaoundéré est une église locale de la Communauté Missionnaire Chrétienne Internationale, dans la province spirituelle de l'Adamaoua. L'œuvre a commencé en 1984 par une petite cellule de prière et des jeûnes de trois jours ; elle s'est affermie lors des passages du frère Zacharias Tanee Fomum, malgré les persécutions des premières années.
+    Sous la conduite du Pasteur Samuel Yadiaya, au service à Ngaoundéré depuis 2012, elle rassemble aujourd'hui plus de 4 500 fidèles dans onze centres de quartier et porte l'Évangile dans les localités et les villages de l'Adamaoua, dans la vision d'une Méga Église à Ngaoundéré.`),
+  histoireLocale_en: P(`The Ngaoundéré church is a local church of the Christian Missionary Fellowship International, in the spiritual province of Adamawa. The work began in 1984 with a small prayer cell and three-day fasts, and was established through the visits of Brother Zacharias Tanee Fomum, despite the persecutions of the early years.
+    Led by Pastor Samuel Yadiaya, who has served in Ngaoundéré since 2012, it now gathers more than 4,500 believers in eleven neighbourhood centres and carries the Gospel to the localities and villages of Adamawa, with the vision of a Mega Church in Ngaoundéré.`),
+};
 
+const resp = (nom: string, titre: string, centre: string, ordre: number, bio: string, bio_en: string) =>
+  ({ nom, titre, centre, ordre, rdv: true, photo: "", bio, bio_en });
+
+/** Pasteurs et responsables (fiche de collecte, sections 3 et 4). Les téléphones internes ne sont pas ici : ils s'importent depuis Excel. */
 const PASTEURS: Docs = {
-  "paul-elanga": resp("Paul Elanga", "Haut-Plateau", 3),
-  "alain-afnassa": resp("Alain Afnassa", "Béka", 4, "Responsable de centre"),
-  "alphonse-gada": resp("Alphonse", "Gada-Mabanga", 5, "Responsable de centre"),
-  "enoh-robert": resp("Enoh Robert", "Gada-Mabanga", 6, "Responsable de centre"),
-  "paul-ania": resp("Paul Ania", "Repyanga", 7, "Responsable de centre"),
-  konai: resp("Konaï", "Wakwa", 8, "Responsable de centre"),
   "samuel-yadiaya": {
-    nom: "Samuel Yadiaya", titre: "Pasteur principal", centre: "Siège", ordre: 1, rdv: true, photo: "", tel: "",
-    bio: "Pasteur principal de l'Église de la CMCI à Ngaoundéré, dans la province spirituelle de l'Adamaoua. Il conduit l'église centrale et ses centres de quartier, visite les localités voisines et exerce le ministère dans chaque centre de la ville.",
-    bio_en: "Senior Pastor of the CMFI church in Ngaoundéré, in the spiritual province of Adamawa. He leads the central church and its neighbourhood centres, visits the surrounding localities and ministers in every centre of the city.",
+    nom: "Samuel Yadiaya", titre: "Pasteur principal", centre: "Siège", ordre: 1, rdv: true, photo: "",
+    bio: P(`Serviteur de Dieu, Pasteur principal de l'Église à Ngaoundéré depuis 2012 et connu comme Révérend dans la Communauté Missionnaire Chrétienne Internationale. Marié à Blandine Yadiaya, il est père de famille.
+      L'église le connaît comme un père spirituel, apprécié pour son amour et pour son soutien spirituel et matériel aux jeunes, en particulier aux étudiants de Ngaoundéré.
+      Il reçoit du lundi au dimanche, de 9 h à 16 h, pour un conseil, la prière, le brisement des liens, la préparation au mariage ou au baptême, un suivi ou une visite.`),
+    bio_en: P(`Servant of God and Senior Pastor of the Ngaoundéré church since 2012, known as Reverend in the Christian Missionary Fellowship International. He is married to Blandine Yadiaya and is a father.
+      The church knows him as a spiritual father, loved for his care and for his spiritual and material support to young people, especially the students of Ngaoundéré.
+      He receives visitors Monday to Sunday, 9 am – 4 pm, for counsel, prayer, breaking of bonds, marriage or baptism preparation, follow-up or visits.`),
   },
-  "baha-jacques": {
-    nom: "Baha Jacques", titre: "Pasteur", centre: "Siège", ordre: 2, rdv: true, photo: "", tel: "",
-    bio: "Missionnaire et responsable du Ministère aux Jeunes et Étudiants. Il accompagne les jeunes dans l'évangélisation, les camps et la préparation au mariage.",
-    bio_en: "Missionary and leader of the Youth and Students Ministry. He guides young people in evangelism, camps and marriage preparation.",
-  },
+  "baha-jacques": resp("Baha Jacques", "Pasteur", "Baladji", 2,
+    "Pasteur du centre de Baladji, missionnaire, responsable du Ministère des Jeunes et Étudiants et coordonnateur de l'œuvre de la jeunesse dans le Grand Nord du Cameroun. Il conduit aussi le département de l'évangélisation.",
+    "Pastor of the Baladji centre, missionary, leader of the Youth and Students Ministry and coordinator of youth work in northern Cameroon. He also leads the evangelism department."),
+  "paul-elanga": resp("Paul Elanga", "Pasteur", "Haut-Plateau", 3,
+    "Pasteur du centre de Haut-Plateau, le plus grand centre de la ville. Converti en 1987, il fait partie des premiers disciples de l'Église à Ngaoundéré.",
+    "Pastor of the Haut-Plateau centre, the largest in the city. Converted in 1987, he is one of the first disciples of the Ngaoundéré church."),
+  "thomas-ropou": resp("Thomas Ropou", "Pasteur", "Marza", 4, "Pasteur du centre de Marza.", "Pastor of the Marza centre."),
+  "samuel-godjo": resp("Samuel Godjo", "Pasteur", "Setuba", 5, "Pasteur du centre de Setuba et enseignant au Lycée classique de Ngaoundéré.", "Pastor of the Setuba centre and teacher at the Lycée classique of Ngaoundéré."),
+  "enow-robert": resp("Enow Robert", "Pasteur", "Gada-Mabanga II (Calme)", 6, "Pasteur du centre de Gada-Mabanga, ancien conducteur à Camrail.", "Pastor of the Gada-Mabanga centre, a former Camrail train driver."),
+  "alphonse-kaimo": resp("Alphonse Kaïmo", "Pasteur", "Gada-Mabanga I (Centre)", 7, "Pasteur du centre de Gada-Mabanga, à dix mètres de la route principale.", "Pastor of the Gada-Mabanga centre, ten metres from the main road."),
+  "jean-claude-ania": resp("Jean-Claude Ania", "Pasteur", "Nord-Cifan (Rep-Yanga)", 8, "Pasteur du centre de Nord-Cifan (Rep-Yanga).", "Pastor of the Nord-Cifan (Rep-Yanga) centre."),
+  "nathan-tchakounte": resp("Nathan Tchakounté", "Pasteur", "Selbé-Darang", 9, "Dirigeant du centre de Selbé-Darang, sous la coordination du Pasteur Baha Jacques. Il est aussi adjoint de School Conquest.", "Leader of the Selbé-Darang centre under Pastor Baha Jacques's coordination, and deputy of School Conquest."),
+  "alain-afnassa": resp("Alain Afnassa", "Responsable de centre", "Béka", 10, "Responsable du centre de Béka.", "Leader of the Béka centre."),
+  "abdoulaye-konai": resp("Abdoulaye Konaï", "Pasteur", "Wakwa", 11, "Missionnaire métropolitain et dirigeant du centre de Wakwa.", "Metropolitan missionary and leader of the Wakwa centre."),
+  "veronique-abbou": resp("Véronique Abbou", "Pasteur", "Youkou", 12, "Dirigeante du centre de Youkou et cheffe du département de la louange.", "Leader of the Youkou centre and head of the worship department."),
 };
 
-/** Centres de la ville (rapport du ministère aux enfants 2025, complété par le secrétariat). */
+const H = (...l: string[]) => l.join("\n");
+const SEM = ["Mardi · Enseignement · 16 h – 20 h", "Mercredi · Réunion d'assemblée · 16 h – 18 h", "Vendredi · Nuit de prière · 19 h – 5 h", "Dimanche · Culte · 9 h – 12 h"];
+
+/** Onze centres de quartier (fiche de collecte, section 5). Positions à relever sur place (Google Maps, appui long). */
 const CENTRES: Docs = {
-  "haut-plateau": { nom: "Haut-Plateau", quartier: "Haut-Plateau", responsable: "Pasteur Paul Elanga", lat: 7.315, lng: 13.599, approx: true, adresse: "Centre chrétien de Haut-Plateau (hall de l'église)" },
-  baladji: { nom: "Baladji", quartier: "Baladji", lat: 7.333, lng: 13.577, approx: true },
-  gadamabanga: { nom: "Gada-Mabanga", quartier: "Gada-Mabanga", responsable: "Alphonse et Enoh Robert", lat: 7.336, lng: 13.596, approx: true },
-  wakwa: { nom: "Wakwa", quartier: "Wakwa", responsable: "Konaï", lat: 7.266, lng: 13.552, approx: true },
-  marza: { nom: "Marza", quartier: "Marza", lat: "", lng: "" },
-  setuba: { nom: "Setuba", quartier: "Setuba", lat: "", lng: "" },
-  "selbe-darang": { nom: "Selbé-Darang", quartier: "Selbé-Darang", lat: "", lng: "" },
-  "nord-cifan": { nom: "Nord Cifan", quartier: "Nord Cifan", lat: "", lng: "" },
-  beka: { nom: "Béka", quartier: "Béka", responsable: "Alain Afnassa", lat: "", lng: "" },
-  youkou: { nom: "Youkou", quartier: "Youkou", lat: "", lng: "" },
-  repyanga: { nom: "Repyanga", quartier: "Repyanga", responsable: "Paul Ania", lat: "", lng: "" },
+  "haut-plateau": { nom: "Haut-Plateau", quartier: "Haut-Plateau", responsable: "Pasteur Paul Elanga", tel: "697 01 51 19", fideles: 1630, horaires: H(...SEM), adresse: "Entrée Mbideng — hall du Centre chrétien de Haut-Plateau", photo: "/photos/haut-plateau-agneaux.jpg", lat: 7.315, lng: 13.599, approx: true },
+  baladji: { nom: "Baladji", quartier: "Baladji I", responsable: "Pasteur Baha Jacques", tel: "698 19 32 84", fideles: 1500, horaires: H(SEM[0], SEM[1], "Jeudi · Réunion de prière · 16 h – 20 h", SEM[2], SEM[3]), adresse: "Après la laverie", lat: 7.333, lng: 13.577, approx: true },
+  gadamabanga: { nom: "Gada-Mabanga I (Centre)", quartier: "Gada-Mabanga I", responsable: "Pasteur Alphonse Kaïmo", tel: "696 30 93 63", fideles: 200, horaires: H(...SEM), adresse: "À 10 m de la route principale", lat: 7.336, lng: 13.596, approx: true },
+  "gadamabanga-2": { nom: "Gada-Mabanga II (Calme)", quartier: "Gada-Mabanga II", responsable: "Pasteur Enow Robert", tel: "699 53 00 83", fideles: 24, horaires: H(...SEM), adresse: "Gada-Mabanga II", lat: "", lng: "" },
+  setuba: { nom: "Setuba", quartier: "Setuba", responsable: "Pasteur Samuel Godjo", tel: "697 53 86 53", fideles: 350, horaires: H(...SEM), adresse: "Setuba", lat: "", lng: "" },
+  "selbe-darang": { nom: "Selbé-Darang", quartier: "Selbé-Darang", responsable: "Nathan Tchakounté", tel: "657 46 03 13", fideles: 200, horaires: H(...SEM), adresse: "Au niveau des résidences du colonel Ndjoka", lat: "", lng: "" },
+  beka: { nom: "Béka", quartier: "Béka", responsable: "Alain Afnassa", tel: "676 21 19 51", fideles: 350, horaires: H(...SEM), adresse: "Derrière les quincailleries fermées, au niveau de l'hôtel", lat: "", lng: "" },
+  "nord-cifan": { nom: "Nord-Cifan (Rep-Yanga)", quartier: "Nord-Cifan", responsable: "Pasteur Jean-Claude Ania", tel: "697 45 27 45", fideles: 134, horaires: H(...SEM), adresse: "Avant la pépinière", lat: "", lng: "" },
+  wakwa: { nom: "Wakwa", quartier: "Wakwa", responsable: "Abdoulaye Konaï", tel: "694 07 79 90", fideles: 40, horaires: H(...SEM), adresse: "Wakwa", lat: 7.266, lng: 13.552, approx: true },
+  marza: { nom: "Marza", quartier: "Marza", responsable: "Pasteur Thomas Ropou", tel: "699 45 84 01", fideles: 130, horaires: H(...SEM), adresse: "Après le pont", lat: "", lng: "" },
+  youkou: { nom: "Youkou", quartier: "Youkou", responsable: "Véronique Abbou", horaires: H(...SEM), lat: "", lng: "" },
 };
 
+const A = (titre: string, titre_en: string, jour: string, heure: string, heureFin: string, lieu: string, description: string, description_en: string) =>
+  ({ titre, titre_en, jour, heure, heureFin, lieu, centre: "Église centrale", description, description_en });
+const POLES = "Dans les pôles de l'église : Baladji, Haut-Plateau, Béka, Gada-Mabanga";
+
+/** Programme de l'église centrale (fiche de collecte, section 6). */
 const PROGRAMME: Docs = {
-  "culte-dimanche": { titre: "Cultes dans les centres", titre_en: "Services in the centres", centre: "Église centrale", jour: "Dimanche", heure: "", lieu: "Dans chaque centre", description: "Chaque dimanche, les fidèles se réunissent dans le centre de leur quartier.", description_en: "Every Sunday, believers meet in their neighbourhood centre." },
-  "enseignement-mardi": { titre: "Enseignement", titre_en: "Teaching", centre: "Église centrale", jour: "Mardi", heure: "", lieu: "", description: "Enseignement de la Parole de Dieu.", description_en: "Teaching of God's Word." },
-  "intercession-mercredi": { titre: "Intercession", titre_en: "Intercession", centre: "Église centrale", jour: "Mercredi", heure: "", lieu: "", description: "L'église porte la ville, la province et les nations dans la prière.", description_en: "The church carries the city, the province and the nations in prayer." },
+  "nuit-vision-lundi": A("Nuit de prière de la vision", "Vision prayer night", "Lundi", "22 h 00", "4 h 00", "Hall du Centre de Haut-Plateau", "Nuit de prière pour l'accomplissement de la vision de l'église.", "A night of prayer for the fulfilment of the church's vision."),
+  "enseignement-mardi": A("Enseignement", "Teaching", "Mardi", "16 h 00", "19 h 30", POLES, "Enseignement de la Parole de Dieu dans les quatre pôles de l'église.", "Teaching of God's Word in the church's four hubs."),
+  "assemblee-mercredi": A("Réunion d'assemblée", "Assembly meeting", "Mercredi", "16 h 00", "18 h 00", "Dans les assemblées de la ville", "Chaque assemblée se réunit dans son quartier.", "Each assembly meets in its neighbourhood."),
+  "prison-jeudi": A("Enseignement à la prison centrale", "Teaching at the central prison", "Jeudi", "8 h 00", "10 h 00", "Prison centrale de Ngaoundéré", "Le département des œuvres de miséricorde enseigne les détenus : Bible, livres du frère Zach et message de Bertoua.", "The works-of-mercy department teaches inmates: the Bible, Brother Zach's books and the Bertoua message."),
+  "priere-jeudi": A("Réunion de prière", "Prayer meeting", "Jeudi", "16 h 00", "20 h 00", "Centre de Baladji", "", ""),
+  "nuit-priere-vendredi": A("Nuit de prière", "Prayer night", "Vendredi", "19 h 00", "5 h 00", POLES, "", ""),
+  "siege-samedi": A("Siège d'impact", "Impact prayer siege", "Samedi", "7 h 00", "19 h 00", POLES, "Une journée entière de prière.", "A full day of prayer."),
+  "culte-dimanche": A("Culte du dimanche", "Sunday service", "Dimanche", "9 h 00", "12 h 00", "Dans les centres de la ville", "Chaque dimanche, les fidèles se réunissent dans le centre de leur quartier.", "Every Sunday, believers meet in their neighbourhood centre."),
+  "traversee-2026": { titre: "Traversée : veillée d'action de grâces", titre_en: "Crossover: thanksgiving night", centre: "Église centrale", jour: "", date: "2026-12-31", heure: "19 h 00", heureFin: "", lieu: "Hall de Haut-Plateau",
+    description: "Cérémonie d'action de grâces pour passer de 2026 à 2027 dans la présence du Seigneur.", description_en: "A thanksgiving service to cross from 2026 into 2027 in the Lord's presence." },
 };
 
+const D = (ordre: number, nom: string, nom_en: string, responsable: string, adjoint: string, contact: string, description: string, description_en: string, programmes = "", photo = "") =>
+  ({ ordre, nom, nom_en, responsable, adjoint, contact, description, description_en, programmes, photo });
+
+/** Départements (fiche de collecte, section 7). */
 const DEPARTEMENTS: Docs = {
-  jeunesse: {
-    nom: "Ministère aux Jeunes et Étudiants (MINJE)", nom_en: "Youth and Students Ministry (MINJE)", ordre: 1,
-    responsable: "Pasteur Baha Jacques",
-    description: "Former des jeunes « Juda », des flèches pour l'accomplissement du but de l'église : évangélisation dans les lycées, collèges et universités, nuits de prière, camps, retraites dans les localités, soirées « Autour du feu » et « Jeunesse, parlons-en », journées sportives et rencontres « Cœur à cœur » avec les seniors.",
-    description_en: "Raising young “Judah” believers, arrows for the church's purpose: evangelism in schools and universities, prayer nights, camps, retreats in the localities, “Around the fire” and “Youth, let's talk” evenings, sports days and “Heart to heart” meetings with seniors.",
-    programmes: "Février | | Semaine de la jeunesse | Ngaoundéré\nAvril | | Camp provincial des jeunes | Ngaoundéré\nChaque semaine | | Évangélisation : une personne par jour en semaine, cinq le week-end | Ville et localités",
-    photo: "",
-  },
-  "school-conquest": {
-    nom: "School Conquest (évangélisation scolaire)", nom_en: "School Conquest (school evangelism)", ordre: 2, responsable: "",
-    description: "Prêcher l'Évangile dans les lycées, collèges, universités et grandes écoles de Ngaoundéré, avec l'objectif de gagner cinq personnes pour former une assemblée dans chaque établissement.",
-    description_en: "Preaching the Gospel in Ngaoundéré's high schools, colleges and universities, aiming to win five people to start a fellowship in each school.",
-    programmes: "Février | Matin | Conférences dans les lycées et collèges | Ville de Ngaoundéré", photo: "",
-  },
-  enfants: {
-    nom: "Ministère aux enfants", nom_en: "Children's ministry", ordre: 3, responsable: "",
-    description: "Présent dans les 10 centres de la ville avec 47 ministres : 1 517 enfants suivis, dont 457 réguliers, répartis en 36 groupes de proximité. Journées de louange de 12 heures, retraites, camps des agneaux et participation à l'UMPJ pour les moins de 14 ans.",
-    description_en: "Active in all 10 city centres with 47 ministers: 1,517 children, 457 of them regular, in 36 neighbourhood groups. 12-hour praise days, retreats, lamb camps and the UMPJ for under-14s.",
-    programmes: "Mars | 12 h | Journée de louange des enfants | Église centrale\nJuillet | 12 h | Journée de louange des enfants | Église centrale\nSeptembre | | Retraite des enfants | \nDécembre | | Retraite des ministres aux enfants | ",
-    photo: "/photos/enfants-haut-plateau.jpg",
-  },
-  misericorde: {
-    nom: "Œuvres de miséricorde", nom_en: "Works of mercy", ordre: 4, responsable: "",
-    description: "Apporter le royaume des cieux aux personnes dans le besoin : visites à la prison centrale de Ngaoundéré, aux malades, aide aux démunis, consolation et prière.",
-    description_en: "Bringing the kingdom of heaven to people in need: visits to Ngaoundéré central prison and to the sick, help for the poor, comfort and prayer.",
-    programmes: "Février | | Visite à la prison centrale | Ngaoundéré", photo: "",
-  },
-  intercession: {
-    nom: "Intercession", nom_en: "Intercession", ordre: 5, responsable: "",
-    description: "Porter l'église, la ville et les nations dans la prière : intercession du mercredi, nuits de prière de l'église et de la vision, sièges de prière de 12, 24 et 72 heures.",
-    description_en: "Carrying the church, the city and the nations in prayer: Wednesday intercession, church and vision prayer nights, 12-, 24- and 72-hour prayer sieges.",
-    programmes: "Mercredi | | Intercession | Église centrale", photo: "",
-  },
-  "evangelisation": {
-    nom: "Évangélisation et missions", nom_en: "Evangelism and missions", ordre: 6, responsable: "",
-    description: "Évangélisation dans les centres et les localités, croisades, campagnes et envoi de missionnaires (court terme, temporaires et à plein temps), jusqu'en Côte d'Ivoire.",
-    description_en: "Evangelism in the centres and localities, crusades, campaigns and sending of missionaries (short-term, temporary and full-time), as far as Côte d'Ivoire.",
-    programmes: "Octobre | | Évangélisation de l'église | Ville et localités", photo: "",
-  },
+  jeunesse: D(1, "Ministère des Jeunes et Étudiants", "Youth and Students Ministry", "Pasteur Baha Jacques", "Nana Gado Joseph", "693 28 96 97",
+    "Dirigé par le Pasteur Baha Jacques, coordonnateur de l'œuvre de la jeunesse dans le Grand Nord du Cameroun, ce ministère combat sur plusieurs fronts : School Conquest, la chorale des jeunes, le comité d'organisation des camps provinciaux et la semaine de la jeunesse. Une jeunesse centrée sur Dieu découvre son but, son sens et sa joie : elle est l'avenir de l'Église.",
+    "Led by Pastor Baha Jacques, coordinator of youth work in northern Cameroon, this ministry works on several fronts: School Conquest, the youth choir, the provincial camp committee and youth week. Young people centred on God discover their purpose, meaning and joy: they are the future of the Church.",
+    "Février | | Semaine de la jeunesse | Ngaoundéré\nAvril | | Camp provincial des jeunes | Ngaoundéré"),
+  enfants: D(2, "Ministère aux enfants (les Agneaux)", "Children's ministry (the Lambs)", "Esther Baha", "Laure Maffonang", "676 57 55 84 · 655 53 64 90",
+    "Le ministère prend en charge les agneaux du Seigneur dans les centres de la ville et ses localités, pour les préparer à la vie chrétienne et leur donner les bases de notre ministère : groupes de proximité, campagnes d'évangélisation, retraites avec les enfants, prière et jeûne. En 2025 : 47 ministres, 1 517 enfants dont 457 réguliers, dans 10 centres. Personne à contacter : Laure Maffonang.",
+    "The ministry cares for the Lord's lambs in the city centres and localities, preparing them for Christian life: neighbourhood groups, evangelism campaigns, children's retreats, prayer and fasting. In 2025: 47 ministers and 1,517 children (457 regular) in 10 centres.",
+    "Mars | 12 h | Journée de louange des enfants | Église centrale\nJuillet | | Camp des agneaux | \nSeptembre | | Retraite des enfants | ", "/photos/enfants-haut-plateau.jpg"),
+  louange: D(3, "Louange", "Worship", "Véronique Abbou", "", "", "Conduire l'église dans la louange et l'adoration.", "Leading the church in praise and worship."),
+  chorale: D(4, "Chorale des jeunes « Semeur »", "“Semeur” youth choir", "Charlène Ngo-Mandeng", "Pierrette Nginfing", "693 37 30 01",
+    "Faire descendre la présence de Dieu par la louange et l'adoration.", "Drawing God's presence through praise and worship."),
+  evangelisation: D(5, "Évangélisation", "Evangelism", "Pasteur Baha Jacques", "Albertine Yomani", "695 94 72 94",
+    "Prêcher l'Évangile et gagner les âmes pour le Seigneur, dans la ville et dans les localités.", "Preaching the Gospel and winning souls for the Lord, in the city and the localities.",
+    "Octobre | | Évangélisation de l'église | Ville et localités"),
+  "school-conquest": D(6, "School Conquest (AASE)", "School Conquest (AASE)", "Nana Gado Joseph", "Nathan Tchakounté", "693 28 96 97 · 657 46 03 13",
+    "Association pour l'assistance et le suivi des enfants, élèves et étudiants. Arracher les jeunes de Ngaoundéré à la drogue, à l'alcool et aux mauvaises compagnies, et les ramener à une vie saine, disciplinée et utile pour Dieu : causeries dans les établissements, campagnes de sensibilisation, visites, suivi des jeunes en difficulté, sport, témoignages d'anciens dépendants libérés et prière.",
+    "Association for the support of children, pupils and students. Freeing Ngaoundéré's young people from drugs, alcohol and bad company: talks in schools, awareness campaigns, visits, follow-up of young people in difficulty, sport, testimonies and prayer.",
+    "Février | Matin | Conférences dans les lycées et collèges | Ville de Ngaoundéré"),
+  camps: D(7, "Camps provinciaux", "Provincial camps", "Toue Gotier", "Chantal Mama", "699 08 06 72",
+    "Organiser les camps provinciaux de la jeunesse dans la province spirituelle de l'Adamaoua.", "Organising the provincial youth camps in the spiritual province of Adamawa.",
+    "Avril | | Camp provincial des jeunes | Ngaoundéré"),
+  misericorde: D(8, "Œuvres de miséricorde", "Works of mercy", "Ginette Nana", "Viviane Konga", "657 20 80 85",
+    "Apporter le royaume des cieux aux personnes : nourrir les affamés, vêtir les démunis, visiter les malades et les prisonniers, consoler les affligés et prier. Chaque jeudi, l'équipe enseigne les 85 détenus de la prison centrale : la Bible, les livres du frère Zach et le message de Bertoua. L'assemblée de la prison lit actuellement « Le chemin de la sanctification ».",
+    "Bringing the kingdom of heaven to people: feeding the hungry, clothing the poor, visiting the sick and prisoners, comforting and praying. Every Thursday the team teaches the 85 inmates of the central prison.",
+    "Jeudi | 8 h 30 – 10 h 30 | Enseignement des détenus | Prison centrale de Ngaoundéré"),
+  finances: D(9, "Finances", "Finance", "Marceline Adamou", "Emmanuel Housseini", "697 08 83 20",
+    "Susciter les finances dans l'Église à Ngaoundéré, les répartir entre les centres de la ville et subvenir aux besoins urgents, sans oublier la province spirituelle de l'Adamaoua et la conquête du monde, sous le regard du Seigneur et du Pasteur Samuel Yadiaya.",
+    "Raising funds in the Ngaoundéré church, sharing them among the city centres and meeting urgent needs, including the spiritual province of Adamawa and world mission."),
+  communication: D(10, "Secrétariat et communication", "Secretariat and communication", "Nana Gado Joseph", "", "693 28 96 97",
+    "Enregistrer, diffuser et faire connaître les messages et les événements de l'église (évangélisations, réunions, camps), en version numérique et par d'autres moyens. L'équipe compte plusieurs informaticiens.",
+    "Recording, broadcasting and publicising the church's messages and events (evangelism, meetings, camps), digitally and otherwise."),
+  "bureau-leader": D(11, "Bureau du leader", "Leader's office", "Nana Gado Joseph", "", "693 28 96 97",
+    "Organiser les rendez-vous du Pasteur, l'accompagner dans ses tournées, le servir au bureau, prier et jeûner avec lui, et lui rendre compte à temps des activités, cérémonies, ministères et centres de la zone de Ngaoundéré.",
+    "Organising the Pastor's appointments, accompanying him on his visits, serving at the office, praying and fasting with him and reporting on all the activities of the Ngaoundéré area."),
 };
 
+const ECSD = (nom: string, n: number) => ({ nom, type: "Localité", lat: "", lng: "", approx: true, fideles: "", distance: "", depuis: "", frequence: "",
+  activites: "Évangélisation, formation de disciples", activites_en: "Evangelism, disciple-making",
+  description: `Localité où l'œuvre est implantée : ${n} participant${n > 1 ? "s" : ""} à l'ECSD-MNE de Ngaoundéré en 2021.`,
+  description_en: `A locality where the work is established: ${n} participant${n > 1 ? "s" : ""} at the 2021 ECSD-MNE in Ngaoundéré.` });
+
+/** Localités de l'œuvre (missions 2026 et statistiques de l'ECSD-MNE 2021). */
 const LOCALITES: Docs = {
+  baoussi: ECSD("Baoussi", 10),
+  belel: ECSD("Belel", 1),
+  borongo: ECSD("Borongo", 1),
+  dang: ECSD("Dang", 5),
+  danhou: ECSD("Danhou", 1),
+  djaba: ECSD("Djaba", 1),
+  foulbi: ECSD("Foulbi", 1),
+  fragon: ECSD("Fragon", 3),
+  home: ECSD("Home", 2),
+  kades: ECSD("Kadès", 1),
+  koubadje: ECSD("Koubadje", 2),
+  likok: ECSD("Likok", 1),
+  madingring: ECSD("Madingring", 1),
+  mbe: ECSD("Mbé", 1),
+  mbem: ECSD("Mbem", 2),
+  "ndom-benoue": ECSD("Ndom-Bénoué", 3),
+  "nom-kandi": ECSD("Nom-Kandi", 3),
+  toubaka: ECSD("Toubaka", 3),
+  touboro: ECSD("Touboro", 4),
+  wack: ECSD("Wack", 1),
+  vogzom: ECSD("Vogzom", 10),
+  yandea: ECSD("Yandéa", 1),
+
   meiganga: { nom: "Meiganga", type: "Localité", lat: 6.517, lng: 14.3, approx: true, fideles: "", distance: "", depuis: "", frequence: "",
     activites: "Ministère de plein salut, exhortation sur le but quinquennal, évangélisation des jeunes", activites_en: "Full-salvation ministry, exhortation on the five-year goal, youth evangelism",
     description: "Mission de la jeunesse en février 2026 : 42 participants, 28 repentances et 40 jeunes engagés pour l'accomplissement du but quinquennal.",
@@ -122,6 +192,48 @@ const LOCALITES: Docs = {
 };
 
 const ARTICLES: Docs = {
+  "histoire-eglise": {
+    type: "article", publie: true, epingle: false, date: "2026-12-15", auteur: "Église à Ngaoundéré", image: "/photos/2025-10-culte.jpg",
+    titre: "Aux origines de l'Église à Ngaoundéré (1984 – 1989)", titre_en: "The beginnings of the Ngaoundéré church (1984 – 1989)",
+    resume: "Une cellule de prière, des jeûnes de trois jours, les passages du frère Zach et des années de persécution : l'histoire racontée par les sœurs Annette Alladoum et Blanchette Mandeng.",
+    resume_en: "A prayer cell, three-day fasts, Brother Zach's visits and years of persecution: the story told by Sisters Annette Alladoum and Blanchette Mandeng.",
+    contenu: P(`Quand la sœur Annette Alladoum arrive à Ngaoundéré à la fin de 1984, il n'y a pas encore d'assemblée. Le frère Zacharias Tanee Fomum a déjà parcouru l'Adamaoua jusqu'à Tibati, mais il ne reste qu'une petite cellule de prière, dans la maison des Adamou au quartier Norvégien. Avec les frères Adamou Jean et Iya Moussa, elle commence des jeûnes de trois jours, du lundi au mercredi, et une prière chaque mercredi. Peu à peu, les autres sont encouragés et l'on se retrouve en assemblée.
+
+      L'église s'affermit lors des passages du frère Zach, en particulier en 1986 : une retraite de dix jours, l'enseignement, la traduction de livres et le baptême dans le Saint-Esprit. Les réunions prennent leur forme : intercession avec jeûne le mercredi, évangélisation le dimanche, rupture du pain le soir. L'assemblée se tient alors chez la sœur Annette, à Tongo Pastoral, où l'on se retrouve parfois à vingt-cinq. On évangélise à l'ENSIAC et à Dang, et l'on fait des marches de prière, du Grand Marché jusqu'à l'aéroport, pour réclamer la ville de Ngaoundéré au Seigneur.
+
+      Viennent ensuite les foyers qui portent l'œuvre : les Ndjama, les Mandeng, les Koumtoudji, les Adamou. Le frère Célestin Mandeng reçoit du frère Zach une parole : rester à Ngaoundéré et y établir une église de mille membres. Jeûnes missionnaires, prières sur le mont Ngaoundéré et marches de quartier en quartier se succèdent pour établir la seigneurie de Jésus-Christ sur la ville.
+
+      Ces années sont aussi celles de la persécution. Les livres du frère Zach sont recherchés ; plusieurs frères sont arrêtés et emprisonnés pour les avoir possédés. En prison, le frère Mandeng prêche aux détenus et plusieurs donnent leur vie au Seigneur. À chaque fois, Dieu suscite une intervention et les frères sont libérés. Les frères persévèrent et refusent de se séparer de la vision reçue.
+
+      Quand la sœur Annette quitte Ngaoundéré en novembre 1989, l'église est assise : un centre chez les Ndjama, un autre conduit par les frères Pierre et Adamou, et une assemblée dans sa maison. Le frère Ndjama coordonne l'œuvre dans la province : c'est le début de la province spirituelle de l'Adamaoua. Aujourd'hui, sous la conduite du Pasteur Samuel Yadiaya, l'église compte onze centres et plus de 4 500 fidèles.`),
+    contenu_en: P(`When Sister Annette Alladoum arrived in Ngaoundéré at the end of 1984, there was no assembly yet, only a small prayer cell in the Adamou home. With Brothers Adamou Jean and Iya Moussa she began three-day fasts and Wednesday prayer, and the believers gradually gathered as an assembly.
+
+      The church was established through Brother Zacharias Tanee Fomum's visits, especially in 1986: a ten-day retreat, teaching and baptism in the Holy Spirit. Meetings took shape — Wednesday intercession with fasting, Sunday evangelism, breaking of bread — and prayer walks claimed the city for the Lord.
+
+      These were also years of persecution: Brother Zach's books were searched for and several brothers were imprisoned, yet God intervened each time and they persevered. By November 1989 the church had several centres, and Brother Ndjama coordinated the work across the province. Today, under Pastor Samuel Yadiaya, the church has eleven centres and more than 4,500 believers.`),
+  },
+  "ecsd-2021": {
+    type: "article", publie: true, epingle: false, date: "2021-12-20", auteur: "Église à Ngaoundéré", image: "/photos/jeunesse-evangelisation.jpg",
+    titre: "ECSD-MNE de Ngaoundéré 2021 : 1 024 convertis", titre_en: "ECSD-MNE Ngaoundéré 2021: 1,024 converts",
+    resume: "81 participants venus de 24 localités, 2 084 personnes touchées par l'Évangile et 75 candidats missionnaires.",
+    resume_en: "81 participants from 24 localities, 2,084 people reached with the Gospel and 75 missionary candidates.",
+    contenu: P(`En 2021, Ngaoundéré a accueilli une session de l'ECSD-MNE avec 81 participants venus de 24 localités de l'Adamaoua et des régions voisines, de Baoussi et Vogzom jusqu'à Touboro et Ndom-Bénoué.
+
+      Pendant la session, 2 084 personnes ont été touchées par l'Évangile et 1 024 se sont converties. 1 602 traités ont été distribués et 131 maisons se sont ouvertes. Le Seigneur a donné 19 baptêmes dans l'eau et 10 baptêmes dans le Saint-Esprit ; 409 personnes ont pris part au service commun.
+
+      La session a suscité 75 candidats missionnaires, venus de 3 provinces spirituelles et de 2 nations spirituelles.`),
+    contenu_en: P(`In 2021 Ngaoundéré hosted an ECSD-MNE session with 81 participants from 24 localities. 2,084 people were reached with the Gospel and 1,024 were converted; 1,602 tracts were distributed and 131 homes opened. There were 19 water baptisms and 10 baptisms in the Holy Spirit, and 75 missionary candidates came forward.`),
+  },
+  "traversee-2026": {
+    type: "annonce", publie: true, epingle: true, date: "2026-12-15", expire: "2027-01-01", auteur: "Secrétariat", image: "",
+    titre: "Traversée 2026 : le 31 décembre à 19 h au hall de Haut-Plateau", titre_en: "Crossover 2026: 31 December, 7 pm, Haut-Plateau hall",
+    resume: "Toute l'église se rassemble pour une veillée d'action de grâces et entrer en 2027 dans la présence du Seigneur.",
+    resume_en: "The whole church gathers for a thanksgiving night to enter 2027 in the Lord's presence.",
+    contenu: P(`Le 31 décembre 2026, à partir de 19 h, l'Église à Ngaoundéré se rassemble au hall du Centre chrétien de Haut-Plateau pour la Traversée : une cérémonie d'action de grâces pour tout ce que le Seigneur a fait en 2026.
+
+      Tous les centres de la ville et les frères et sœurs des localités sont invités.`),
+    contenu_en: P(`On 31 December 2026 from 7 pm, the Ngaoundéré church gathers at the Haut-Plateau Christian Centre hall for the Crossover: a thanksgiving service for all the Lord has done in 2026. All centres and the believers of the localities are invited.`),
+  },
   "bilan-2025": {
     type: "article", publie: true, epingle: true, date: "2026-01-04", auteur: "Église à Ngaoundéré", image: "/photos/2025-10-culte.jpg",
     titre: "La main du Seigneur dans l'Église à Ngaoundéré en 2025", titre_en: "The hand of the Lord on the Ngaoundéré church in 2025",
@@ -206,7 +318,13 @@ const ARTICLES: Docs = {
   },
 };
 
-/** Écrit chaque document s'il n'existe pas, ou s'il n'a jamais été modifié dans la gestion. */
+/** Anciennes fiches de départ remplacées par la fiche de collecte : retirées si personne ne les a modifiées. */
+const RETIRES: [string, string][] = [
+  ["pasteurs", "paul-ania"], ["pasteurs", "enoh-robert"], ["pasteurs", "alphonse-gada"], ["pasteurs", "konai"],
+  ["centres", "repyanga"], ["departements", "intercession"], ["programme", "intercession-mercredi"],
+];
+
+/** Écrit chaque document s'il n'existe pas, ou s'il n'a jamais été modifié dans la gestion (champ « maj »). */
 export async function importerContenu() {
   const db = fbDb();
   const t = nowIso();
@@ -225,8 +343,16 @@ export async function importerContenu() {
       ecrits++;
     }
   }
-  const cfg = await getDoc(doc(db, "config", "site"));
-  if (!cfg.exists() || !cfg.data().adresse) batch.set(doc(db, "config", "site"), CONFIG, { merge: true });
+  for (const [col, id] of RETIRES) {
+    const snap = await getDoc(doc(db, col, id));
+    if (snap.exists() && !snap.data().maj) batch.delete(snap.ref);
+  }
+  // Coordonnées et présentation : complétées tant qu'elles n'ont pas été modifiées à la main.
+  for (const [id, data] of [["site", CONFIG], ["vision", VISION]] as const) {
+    const ref = doc(db, "config", id);
+    const snap = await getDoc(ref);
+    if (!snap.exists() || !snap.data().maj) { batch.set(ref, data, { merge: true }); ecrits++; } else gardes++;
+  }
   // Les activités d'exemple installées au départ sont remplacées par le programme réel.
   const ex = await getDocs(query(collection(db, "programme"), where("exemple", "==", true)));
   ex.forEach((d) => batch.delete(d.ref));

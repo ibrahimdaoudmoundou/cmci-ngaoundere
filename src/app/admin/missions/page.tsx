@@ -1,5 +1,5 @@
 "use client";
-import { useAdmin } from "@/components/AdminShell";
+import { AdminPage, useAdmin } from "@/components/AdminShell";
 import { Empty } from "@/components/ui";
 import { num } from "@/lib/format";
 
@@ -7,11 +7,7 @@ export default function AdminMissions() {
   const { localites, edit } = useAdmin();
   const list = [...localites].sort((a, b) => (Number(a.distance) || 999) - (Number(b.distance) || 999));
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-[70ch] text-sm text-muted">Localités et villages voisins de Ngaoundéré où l&apos;église mène l&apos;œuvre. Pour placer un lieu sur la carte : Google Maps, appui long sur le village, copiez les deux nombres (latitude, longitude).</p>
-        <button className="btn" onClick={() => edit("localites")}>Ajouter une localité ou un village</button>
-      </div>
+    <AdminPage title="Œuvre missionnaire" description={<>Localités et villages voisins de Ngaoundéré où l&apos;église évangélise, visite les familles ou tient une communauté. Pour placer un lieu sur la carte : Google Maps, appui long sur le village, copiez les deux nombres (latitude, longitude).</>} actions={<button className="btn" onClick={() => edit("localites")}>Ajouter une localité ou un village</button>}>
       {list.length ? (
         <div className="tbl-box"><table className="tbl">
           <thead><tr><th>Lieu</th><th>Type</th><th className="num">Distance</th><th>Responsable</th><th>Fréquence</th><th className="num">Fidèles</th><th>Carte</th><th /></tr></thead>
@@ -24,6 +20,6 @@ export default function AdminMissions() {
             </tr>))}</tbody>
         </table></div>
       ) : <Empty title="Aucune localité enregistrée">Ajoutez les villages et localités où l&apos;église évangélise ou tient des communautés.</Empty>}
-    </div>
+    </AdminPage>
   );
 }

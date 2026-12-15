@@ -2,7 +2,7 @@ export type WithId<T> = T & { id: string };
 
 export interface SiteConfig {
   tel?: string; whatsapp?: string; email?: string; horaires?: string;
-  adresse?: string; momo?: string; messageAccueil?: string; referenceVerset?: string;
+  adresse?: string; momo?: string; messageAccueil?: string; referenceVerset?: string; facebook?: string; youtube?: string;
 }
 export interface Pasteur {
   nom: string; titre?: string; centre?: string; tel?: string; bio?: string;
@@ -10,7 +10,7 @@ export interface Pasteur {
 }
 export interface Centre {
   nom: string; quartier?: string; responsable?: string; tel?: string; horaires?: string;
-  adresse?: string; lat?: number | ""; lng?: number | ""; approx?: boolean; photo?: string; exemple?: boolean;
+  adresse?: string; lat?: number | ""; lng?: number | ""; approx?: boolean; photo?: string; exemple?: boolean; fideles?: number | "";
 }
 export interface Livre {
   titre: string; auteur?: string; prix: number; stock: number; visible?: boolean;
@@ -39,7 +39,12 @@ export interface Membre {
 }
 export interface Bien {
   designation: string; categorie?: string; centre?: string; quantite?: number; valeur?: number;
-  etat?: string; dateAcq?: string; origine?: string; reference?: string; note?: string;
+  etat?: string; dateAcq?: string; origine?: string; reference?: string; note?: string; code?: string;
+}
+/** Ouvriers : candidats missionnaires, chefs d'équipe d'évangélisation, intercesseurs… (registre interne). */
+export interface Ouvrier {
+  nom: string; localite?: string; centre?: string; conversion?: number | ""; tel?: string; tel2?: string;
+  groupes?: string[]; note?: string;
 }
 export interface Operation {
   date: string; type: "entree" | "sortie"; categorie?: string; montant: number;
