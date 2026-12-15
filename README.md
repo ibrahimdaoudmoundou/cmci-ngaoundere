@@ -137,3 +137,16 @@ Les rôles se donnent dans IBKEYS (groupe `cmci-ngaoundere`). Un changement de r
 3. Ne mettez jamais ce fichier sur GitHub et supprimez-le de votre ordinateur une fois copié.
 
 Sans cette variable, le bouton IBKEYS affiche « La connexion IBKEYS n'est pas encore activée » et les autres modes de connexion continuent de fonctionner.
+
+## Messages WhatsApp
+
+Gestion › Messages WhatsApp : annonces à plusieurs personnes, messages automatiques (chaque matin à 7 h),
+historique. Deux façons d'envoyer :
+
+- **Relais par QR code** (dossier `whatsapp-relais`, hébergé sur Render : `cmci-whatsapp-relais`).
+  Variables Vercel : `RELAIS_URL`, `RELAIS_SECRET` ; variables Render : `RELAIS_SECRET`, `FIREBASE_SERVICE_ACCOUNT`.
+  Le téléphone de l'église scanne le QR code dans Gestion › Messages WhatsApp › Configuration.
+- **WhatsApp Business officiel (Meta)** : `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
+
+Messages automatiques : `CRON_SECRET` sur Vercel (le cron est déclaré dans `vercel.json`).
+Toutes les routes serveur ont besoin de `FIREBASE_SERVICE_ACCOUNT` sur Vercel.
