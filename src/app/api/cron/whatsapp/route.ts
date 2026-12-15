@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fsList } from "@/lib/firebase-admin";
-import { estDu, executer, pret, type Automatisme } from "@/lib/whatsapp-server";
+import { estDu, executer, pret, relais, statut, type Automatisme } from "@/lib/whatsapp-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +11,8 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   if (!pret()) return NextResponse.json({ ok: false, message: "WhatsApp non configuré" });
+  // Réveille le relais chaque jour : la session WhatsApp reste liée au téléphone.
+  if (statut().relais) await relais("/etat").catch(() => {});
   const autos = await fsList<Automatisme>("automatismes");
   const faits: { nom: string; total: number; reussis: number }[] = [];
   for (const a of autos.filter((x) => estDu(x))) {

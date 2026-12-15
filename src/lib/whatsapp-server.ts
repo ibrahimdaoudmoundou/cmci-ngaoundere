@@ -13,6 +13,12 @@ import { remplir, resoudre, todayDouala, type Destinataire } from "./whatsapp";
  *                            qui ont écrit à l'église dans les dernières 24 h, ou en test)
  *  WHATSAPP_TEMPLATE_LANG    langue du modèle (fr par défaut)
  *  CRON_SECRET               secret des messages automatiques (Vercel l'envoie au cron)
+ *
+ * Ou bien, sans Meta : le relais WhatsApp (dossier whatsapp-relais, connexion par QR code)
+ *  RELAIS_URL                adresse du relais, ex. https://cmci-whatsapp.onrender.com
+ *  RELAIS_SECRET             secret partagé avec le relais
+ * Quand le relais est configuré, il est utilisé en priorité : les messages partent
+ * progressivement (pauses, plafonds, plage 7 h – 21 h) et l'historique suit l'avancement.
  */
 const VERSION = process.env.WHATSAPP_API_VERSION || "v23.0";
 
@@ -24,9 +30,20 @@ export function statut() {
     modele: process.env.WHATSAPP_TEMPLATE || "",
     langue: process.env.WHATSAPP_TEMPLATE_LANG || "fr",
     cron: Boolean(process.env.CRON_SECRET),
+    relais: Boolean(process.env.RELAIS_URL && process.env.RELAIS_SECRET),
   };
 }
-export const pret = () => { const s = statut(); return s.cle && s.token && s.numero; };
+export const pret = () => { const s = statut(); return s.cle && (s.relais || (s.token && s.numero)); };
+
+/** Appel du relais WhatsApp (connexion par QR code). */
+export async function relais<T = Record<string, unknown>>(path: string, method: "GET" | "POST" = "GET", body?: unknown): Promise<T> {
+  const r = await fetch(`${String(process.env.RELAIS_URL).replace(/\/$/, "")}${path}`, {
+    method, headers: { authorization: `Bearer ${process.env.RELAIS_SECRET}`, "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined, cache: "no-store", signal: AbortSignal.timeout(60_000),
+  });
+  if (!r.ok) throw new Error(`Relais : erreur ${r.status}`);
+  return r.json() as Promise<T>;
+}
 
 /** Les paramètres d'un modèle ne peuvent pas contenir de retours à la ligne. */
 const param = (s: string) => s.replace(/\s*\n+\s*/g, " · ").replace(/\s{4,}/g, "   ").slice(0, 1000);
@@ -49,6 +66,17 @@ export async function envoyerUn(d: Destinataire, texte: string): Promise<{ ok: b
 
 /** Envoie à une liste (5 à la fois) et enregistre l'envoi dans l'historique. */
 export async function envoyerListe(liste: Destinataire[], message: string, meta: { titre: string; par: string; source: string }, extra: Record<string, string> = {}) {
+  if (statut().relais) {
+    // Relais : le lot est mis en file dans Firestore, le relais l'envoie avec ses précautions.
+    const id = `wa-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    await fsWrite("envois", {
+      date: new Date().toISOString(), titre: meta.titre, message, par: meta.par, source: meta.source, mode: "relais",
+      statut: "en attente", total: liste.length, reussis: 0, index: 0, echecs: [],
+      file: liste.map((d) => ({ nom: d.nom, tel: d.tel, texte: remplir(message, d.nom, extra) })),
+    }, id);
+    await relais("/envoyer", "POST", { id }).catch(() => {}); // si le relais dort, il reprendra la file au réveil
+    return { total: liste.length, reussis: 0, echecs: [] as { nom: string; tel: string; ok: boolean; erreur?: string }[], file: true, id };
+  }
   const res: { nom: string; tel: string; ok: boolean; erreur?: string }[] = [];
   for (let i = 0; i < liste.length; i += 5) {
     const lot = liste.slice(i, i + 5);

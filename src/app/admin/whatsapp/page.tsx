@@ -12,20 +12,28 @@ import { useCollection, useDocument } from "@/lib/hooks";
 import type { SiteConfig } from "@/lib/types";
 import { CIBLES, MODELES_AUTO, cibleLabel, dedoublonner, parseNumeros, remplir, resoudre, waLink, waNumber, waPretty, type Destinataire } from "@/lib/whatsapp";
 
-interface Statut { cle: boolean; token: boolean; numero: boolean; modele: string; langue: string; cron: boolean; connecte?: boolean; error?: string }
+interface Statut { cle: boolean; token: boolean; numero: boolean; modele: string; langue: string; cron: boolean; relais?: boolean; connecte?: boolean; error?: string }
+interface Relais { etat: string; numero?: string | null; qr?: string | null; erreur?: string; message?: string; actif?: { id: string; index: number; total: number; titre?: string } | null; envoyesAujourdhui?: number; quotaJour?: number }
+
+/** Durée estimée d'un envoi prudent par le relais (pauses comprises). */
+function duree(n: number) {
+  const min = Math.round((n * 37 + Math.floor(n / 15) * 360) / 60);
+  const t = min < 60 ? `environ ${Math.max(1, min)} min` : `environ ${Math.round(min / 6) / 10} h`;
+  return n > 150 ? `${t}, sur ${Math.ceil(n / 150)} jours (150 messages par jour au plus)` : t;
+}
 interface Auto { nom: string; actif?: boolean; cible: string; centre?: string; frequence: string; jour?: string; jourMois?: number | ""; date?: string; message: string; dernierEnvoi?: string; dernierResultat?: string; numeros?: string }
-interface Envoi { date: string; titre: string; message: string; par?: string; source?: string; total: number; reussis: number; echecs?: { nom: string; tel: string; erreur: string }[] }
+interface Envoi { date: string; titre: string; message: string; par?: string; source?: string; mode?: string; statut?: string; pause?: string; index?: number; total: number; reussis: number; echecs?: { nom: string; tel: string; erreur: string }[] }
 
 function useStatut() {
   const [s, setS] = useState<Statut | null>(null);
   useEffect(() => { api<Statut>("/api/whatsapp/statut").then(setS).catch(() => setS(null)); }, []);
-  const pret = !!(s?.cle && s.token && s.numero && s.connecte);
-  return { s, pret };
+  const pret = !!(s?.cle && s.connecte && (s.relais || (s.token && s.numero)));
+  return { s, pret, relais: !!s?.relais };
 }
 
 /* ---------------------------------------------------------------- nouveau message */
 
-function Nouveau({ pret }: { pret: boolean }) {
+function Nouveau({ pret, relais }: { pret: boolean; relais: boolean }) {
   const ad = useAdmin();
   const toast = useToast();
   const [cibles, setCibles] = useState<string[]>([]);
@@ -37,7 +45,7 @@ function Nouveau({ pret }: { pret: boolean }) {
   const [faits, setFaits] = useState<Set<string>>(new Set());
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ total: number; reussis: number; echecs: { nom: string; tel: string; erreur?: string }[] } | null>(null);
+  const [res, setRes] = useState<{ total: number; reussis: number; file?: boolean; echecs: { nom: string; tel: string; erreur?: string }[] } | null>(null);
   const data = { pasteurs: ad.pasteurs, centres: ad.centres, departements: ad.departements, membres: ad.membres, ouvriers: ad.ouvriers };
 
   const { liste, invalides } = useMemo(() => {
@@ -54,10 +62,10 @@ function Nouveau({ pret }: { pret: boolean }) {
   async function envoyer() {
     if (!armed) { setArmed(true); return; }
     setBusy(true); setRes(null);
-    const r = await api<{ total: number; reussis: number; echecs: { nom: string; tel: string; erreur?: string }[] }>("/api/whatsapp/envoyer", { titre: titre || message.slice(0, 60), message, destinataires: liste });
+    const r = await api<{ total: number; reussis: number; file?: boolean; echecs: { nom: string; tel: string; erreur?: string }[] }>("/api/whatsapp/envoyer", { titre: titre || message.slice(0, 60), message, destinataires: liste });
     setBusy(false); setArmed(false);
     if (r.error) { toast(r.message || "Envoi impossible"); return; }
-    setRes(r); toast(`${r.reussis} message(s) envoyé(s) sur ${r.total}`);
+    setRes(r); toast(r.file ? `${r.total} message(s) mis en file d'envoi` : `${r.reussis} message(s) envoyé(s) sur ${r.total}`);
   }
   async function journalManuel() {
     try { await addDoc(collection(fbDb(), "envois"), { date: nowIso(), titre: titre || message.slice(0, 60), message, source: "manuel", mode: "un par un", total: liste.length, reussis: faits.size, echecs: [] }); toast("Envoi noté dans l'historique"); }
@@ -93,13 +101,14 @@ function Nouveau({ pret }: { pret: boolean }) {
           <p className="whitespace-pre-line rounded-lg rounded-tl-none bg-ok-soft px-3.5 py-2.5 text-[0.92rem] text-ink">{apercu}</p></div>
         <div className="flex flex-wrap gap-2.5">
           <button className={armed ? "btn-danger" : "btn"} disabled={!pret || busy || !liste.length || message.trim().length < 3} onClick={envoyer}>
-            {busy ? "Envoi en cours…" : armed ? `Confirmer l'envoi à ${liste.length} personne(s)` : "Envoyer automatiquement"}</button>
+            {busy ? "Envoi en cours…" : armed ? `Confirmer l'envoi à ${liste.length} personne(s)` : relais ? "Envoyer (envoi progressif)" : "Envoyer automatiquement"}</button>
           <button className="btn-ghost" disabled={!liste.length} onClick={() => setManuel((m) => !m)}>{manuel ? "Masquer l'envoi un par un" : "Envoyer un par un"}</button>
           {armed && <button className="btn-ghost" onClick={() => setArmed(false)}>Annuler</button>}
         </div>
+        {armed && relais && <p className="text-sm text-muted">Par précaution, les messages partent un par un avec des pauses : {duree(liste.length)}. Vous pouvez fermer la page, l&apos;envoi continue ; suivez-le dans l&apos;Historique.</p>}
         {!pret && <p className="text-sm text-muted">L&apos;envoi automatique s&apos;active quand WhatsApp Business est configuré (onglet Configuration). En attendant, « Envoyer un par un » ouvre WhatsApp avec le message prêt pour chaque personne.</p>}
         {res && <div className={`rounded-lg px-3.5 py-3 text-sm ${res.echecs.length ? "bg-warn-soft" : "bg-ok-soft"}`}>
-          <b>{res.reussis}</b> message(s) envoyé(s) sur {res.total}.
+          {res.file ? <><b>{res.total}</b> message(s) en file d&apos;envoi progressif ({duree(res.total)}). Suivez l&apos;avancement dans l&apos;onglet Historique.</> : <><b>{res.reussis}</b> message(s) envoyé(s) sur {res.total}.</>}
           {res.echecs.length > 0 && <ul className="mt-1.5 grid gap-0.5 pl-4">{res.echecs.slice(0, 10).map((e) => <li key={e.tel}>{e.nom} ({waPretty(e.tel)}) : {e.erreur}</li>)}</ul>}
         </div>}
       </section>
@@ -172,12 +181,13 @@ function Historique() {
   const list = [...envois.data].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 200);
   return list.length ? (
     <div className="tbl-box"><table className="tbl">
-      <thead><tr><th>Date</th><th>Message</th><th>Origine</th><th className="num">Envoyés</th><th>Échecs</th></tr></thead>
+      <thead><tr><th>Date</th><th>Message</th><th>Origine</th><th>État</th><th className="num">Envoyés</th><th>Échecs</th></tr></thead>
       <tbody>{list.map((e) => (
         <tr key={e.id}>
           <td className="whitespace-nowrap font-mono text-sm">{fshort(e.date)} {String(e.date).slice(11, 16)}</td>
           <td><b className="font-semibold">{e.titre}</b><div className="line-clamp-2 max-w-[60ch] text-xs text-muted">{e.message}</div></td>
           <td className="text-sm">{e.source === "automatique" ? "Automatique" : `Manuel${e.par ? ` · ${e.par}` : ""}`}</td>
+          <td className="text-sm">{e.mode === "relais" ? <><span className={`badge ${e.statut === "terminé" ? "badge-ok" : e.statut === "suspendu" ? "badge-bad" : "badge-warn"}`}>{e.statut === "en cours" ? `En cours · ${e.index || 0}/${e.total}` : e.statut}</span>{e.pause && <div className="mt-1 max-w-[30ch] text-xs text-muted">{e.pause}</div>}</> : <span className="badge badge-ok">Envoyé</span>}</td>
           <td className="num">{e.reussis}/{e.total}</td>
           <td className="text-xs">{e.echecs?.length ? e.echecs.slice(0, 3).map((x) => `${x.nom} : ${x.erreur}`).join(" ; ") : <span className="text-muted">—</span>}</td>
         </tr>))}</tbody>
@@ -186,6 +196,56 @@ function Historique() {
 }
 
 /* ---------------------------------------------------------------- configuration */
+
+function QrPanel() {
+  const toast = useToast();
+  const [r, setR] = useState<Relais | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const charger = () => api<Relais>("/api/whatsapp/relais").then(setR).catch(() => setR({ etat: "injoignable" }));
+  useEffect(() => { charger(); const t = setInterval(charger, 4000); return () => clearInterval(t); }, []);
+  async function action(a: "connexion" | "deconnexion") {
+    if (a === "deconnexion" && !armed) { setArmed(true); return; }
+    setBusy(true); setArmed(false);
+    const x = await api<Relais>("/api/whatsapp/relais", { action: a });
+    setBusy(false); if (x.message) toast(x.message); setR(x.etat ? { ...r, ...x } : r);
+  }
+  const e = r?.etat;
+  return (
+    <section className="panel grid content-start gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">Connexion par QR code</h2>
+        <span className={`badge ${e === "connecte" ? "badge-ok" : e === "qr" || e === "reconnexion" ? "badge-warn" : "badge-bad"}`}>
+          {e === "connecte" ? "Connecté" : e === "qr" ? "En attente du scan" : e === "reconnexion" ? "Reconnexion…" : e === "injoignable" ? "Relais injoignable" : r ? "Déconnecté" : "Chargement…"}</span></div>
+      {e === "connecte" ? <>
+        <p>Téléphone connecté : <b className="font-mono">{r?.numero ? waPretty(r.numero) : "—"}</b></p>
+        <p className="text-sm text-muted">Aujourd&apos;hui : {r?.envoyesAujourdhui ?? 0} message(s) envoyé(s) sur {r?.quotaJour ?? 150} permis.</p>
+        {r?.actif && <div className="grid gap-1.5"><p className="text-sm">Envoi en cours : <b>{r.actif.titre}</b> · {r.actif.index}/{r.actif.total}</p>
+          <div className="h-2 overflow-hidden rounded bg-surface-2"><div className="h-full rounded bg-green transition-[width] duration-500" style={{ width: `${(r.actif.index / Math.max(1, r.actif.total)) * 100}%` }} /></div></div>}
+        <div className="flex flex-wrap gap-2"><button className={armed ? "btn-danger" : "btn-ghost"} disabled={busy} onClick={() => action("deconnexion")}>{armed ? "Confirmer la déconnexion" : "Déconnecter ce téléphone"}</button>{armed && <button className="btn-ghost" onClick={() => setArmed(false)}>Annuler</button>}</div>
+      </> : e === "qr" && r?.qr ? <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={r.qr} alt="QR code à scanner avec WhatsApp" width={240} height={240} className="rounded-lg border border-line bg-white p-2" />
+        <ol className="m-0 grid list-decimal gap-1.5 pl-5 text-sm">
+          <li>Sur le téléphone de l&apos;église, ouvrez WhatsApp.</li>
+          <li>Menu ⋮ (ou Réglages) › <b>Appareils connectés</b> › <b>Connecter un appareil</b>.</li>
+          <li>Scannez ce code. Il se renouvelle tout seul toutes les 20 secondes.</li>
+        </ol>
+      </div> : <>
+        {(r?.erreur || r?.message) && <p className="text-sm text-warn">{r.erreur || r.message}</p>}
+        <div><button className="btn" disabled={busy || e === "injoignable"} onClick={() => action("connexion")}>{busy ? "Préparation…" : "Afficher le QR code"}</button></div>
+      </>}
+      <details className="text-sm"><summary className="cursor-pointer font-semibold">Précautions appliquées pour ne pas être bloqué</summary>
+        <ul className="mt-2 grid list-disc gap-1 pl-5 text-muted">
+          <li>Un message à la fois, 20 à 45 secondes entre deux messages, et une pause de 4 à 8 minutes toutes les 15 personnes.</li>
+          <li>150 messages par jour et 40 par heure au plus ; la suite part le lendemain.</li>
+          <li>Envois seulement entre 7 h et 21 h.</li>
+          <li>« En train d&apos;écrire… » avant chaque message ; chaque message porte le nom de la personne.</li>
+          <li>Seuls les numéros qui ont WhatsApp reçoivent un message ; arrêt automatique après 5 échecs de suite.</li>
+          <li>Conseil : utilisez un numéro ancien et actif, écrivez seulement aux fidèles qui connaissent l&apos;église, et demandez-leur d&apos;enregistrer le numéro de l&apos;église dans leurs contacts.</li>
+        </ul></details>
+    </section>
+  );
+}
 
 function Configuration({ s, pret }: { s: Statut | null; pret: boolean }) {
   const toast = useToast();
@@ -210,8 +270,20 @@ function Configuration({ s, pret }: { s: Statut | null; pret: boolean }) {
   ];
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid content-start gap-5">
+      {s?.relais ? <QrPanel /> : (
+        <section className="panel grid content-start gap-3">
+          <h2 className="text-xl">Connexion par QR code</h2>
+          <p className="text-sm">Le plus simple : le téléphone de l&apos;église scanne un QR code, comme pour WhatsApp Web, et le site envoie les messages par ce numéro, avec des précautions (pauses, plafonds, horaires).</p>
+          <ol className="m-0 grid list-decimal gap-1.5 pl-5 text-sm text-muted">
+            <li>Déployez le relais (dossier <code className="font-mono">whatsapp-relais</code> du projet) sur Render, avec les variables <code className="font-mono">RELAIS_SECRET</code> et <code className="font-mono">FIREBASE_SERVICE_ACCOUNT</code>.</li>
+            <li>Dans Vercel, ajoutez <code className="font-mono">RELAIS_URL</code> (adresse du relais) et le même <code className="font-mono">RELAIS_SECRET</code>, puis redéployez.</li>
+            <li>Revenez ici : le QR code à scanner apparaîtra.</li>
+          </ol>
+        </section>
+      )}
       <section className="panel grid content-start gap-3">
-        <h2 className="text-xl">Configurer WhatsApp Business</h2>
+        <h2 className="text-xl">Ou : WhatsApp Business officiel (Meta)</h2>
         <ol className="m-0 grid list-none gap-3 p-0">
           {steps.map(([b, t, d], i) => (
             <li key={t} className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-3 border-b border-line pb-3 last:border-0">
@@ -222,6 +294,7 @@ function Configuration({ s, pret }: { s: Statut | null; pret: boolean }) {
         <p className="text-sm text-muted">Après avoir ajouté une variable dans Vercel, redéployez le site pour qu&apos;elle soit prise en compte.</p>
         {s?.modele && <p className="text-sm">Modèle utilisé : <code className="font-mono">{s.modele}</code> ({s.langue})</p>}
       </section>
+      </div>
       <section className="grid content-start gap-5">
         <div className="panel grid gap-2.5">
           <h2 className="text-xl">WhatsApp de l&apos;église</h2>
@@ -236,7 +309,7 @@ function Configuration({ s, pret }: { s: Statut | null; pret: boolean }) {
           <h2 className="text-xl">Envoyer un message de test</h2>
           <div className="flex flex-wrap gap-2"><input className="input flex-[1_1_180px]" inputMode="tel" placeholder="6xx xx xx xx" value={tel} onChange={(e) => setTel(e.target.value)} aria-label="Numéro de test" />
             <button className="btn" disabled={!pret || busy} onClick={test}>{busy ? "Envoi…" : "Tester"}</button></div>
-          {!pret && <p className="text-sm text-muted">Disponible quand les étapes 1 à 3 sont faites.</p>}
+          {!pret && <p className="text-sm text-muted">Disponible quand le relais est connecté, ou quand les étapes 1 à 3 de Meta sont faites.</p>}
         </div>
       </section>
     </div>
@@ -244,12 +317,12 @@ function Configuration({ s, pret }: { s: Statut | null; pret: boolean }) {
 }
 
 export default function WhatsApp() {
-  const { s, pret } = useStatut();
+  const { s, pret, relais } = useStatut();
   const tabs = [{ id: "nouveau", label: "Nouveau message" }, { id: "auto", label: "Messages automatiques" }, { id: "historique", label: "Historique" }, { id: "config", label: "Configuration" }];
   return (
     <AdminPage title="Messages WhatsApp" tabs={tabs}
-      description={<>Annoncer quelque chose à plusieurs membres d&apos;un coup, et programmer des messages pour les dirigeants et les pasteurs. {pret ? <span className="badge badge-ok ml-1">WhatsApp Business actif</span> : <span className="badge badge-warn ml-1">Envoi automatique à configurer</span>}</>}>
-      {(tab) => tab === "auto" ? <Automatiques pret={pret} /> : tab === "historique" ? <Historique /> : tab === "config" ? <Configuration s={s} pret={pret} /> : <Nouveau pret={pret} />}
+      description={<>Annoncer quelque chose à plusieurs membres d&apos;un coup, et programmer des messages pour les dirigeants et les pasteurs. {pret ? <span className="badge badge-ok ml-1">{relais ? "WhatsApp connecté par QR code" : "WhatsApp Business actif"}</span> : <span className="badge badge-warn ml-1">Envoi automatique à configurer</span>}</>}>
+      {(tab) => tab === "auto" ? <Automatiques pret={pret} /> : tab === "historique" ? <Historique /> : tab === "config" ? <Configuration s={s} pret={pret} /> : <Nouveau pret={pret} relais={relais} />}
     </AdminPage>
   );
 }
