@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, Suspense, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import {
-  BookOpen, Boxes, CalendarDays, ChevronsLeft, ChevronsRight, Church, ExternalLink, HandHeart, Inbox,
+  BookOpen, Boxes, MessageCircle, CalendarDays, ChevronsLeft, ChevronsRight, Church, ExternalLink, HandHeart, Inbox,
   LayoutDashboard, LogOut, MapPinned, Menu, Network, Newspaper, Settings, UserRound, Users, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import EntityEditor from "@/components/EntityEditor";
@@ -31,6 +31,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   { title: "Pilotage", items: [
     { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, droit: "tous" },
     { href: "/admin/demandes", label: "Demandes", icon: Inbox, droit: "secretariat" },
+    { href: "/admin/whatsapp", label: "Messages WhatsApp", icon: MessageCircle, droit: "secretariat" },
   ] },
   { title: "Registres", items: [
     { href: "/admin/membres", label: "Membres", icon: Users, droit: "secretariat" },

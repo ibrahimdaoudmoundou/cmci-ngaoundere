@@ -72,6 +72,9 @@ service cloud.firestore {
     // ---------- Registres internes ----------
     match /membres/{id}  { allow read, write: if isSecretariat(); }
     match /ouvriers/{id} { allow read, write: if isSecretariat(); }
+    // Messages WhatsApp : programmation et historique (les envois passent par le serveur).
+    match /automatismes/{id} { allow read, write: if isSecretariat(); }
+    match /envois/{id} { allow read: if isSecretariat(); allow delete: if isAdmin(); }
     match /biens/{id}    { allow read, write: if isTresorerie(); }
     match /finances/{id} {
       allow read, update, delete: if isTresorerie();

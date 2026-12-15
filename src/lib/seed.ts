@@ -7,7 +7,7 @@ import { nowIso } from "./format";
  * Contenu public de l'église tiré de ses documents : fiche de collecte (décembre 2026), histoire de l'église
  * (témoignages des sœurs Annette Alladoum et Blanchette Mandeng), présentation 2025, semaine de la jeunesse 2026,
  * rapport du ministère aux enfants 2025, fardeaux des camps et statistiques de l'ECSD-MNE 2021.
- * Aucun numéro interne ni liste nominative ici : ce fichier est public (dépôt GitHub).
+ * Ce fichier est public (dépôt GitHub) : l'église a autorisé la publication des numéros des pasteurs et responsables.
  *
  * L'import est sans risque : un élément déjà modifié dans « Gestion » (champ « maj ») n'est jamais écrasé.
  * Les positions de centres et de localités marquées « approx » sont à vérifier sur place.
@@ -37,8 +37,9 @@ const VISION: DocumentData = {
 const resp = (nom: string, titre: string, centre: string, ordre: number, bio: string, bio_en: string) =>
   ({ nom, titre, centre, ordre, rdv: true, photo: "", bio, bio_en });
 
-/** Pasteurs et responsables (fiche de collecte, sections 3 et 4). Les téléphones internes ne sont pas ici : ils s'importent depuis Excel. */
-const PASTEURS: Docs = {
+/** Pasteurs et responsables (fiche de collecte, sections 3 et 4). Téléphones : utilisés pour les rendez-vous et les messages WhatsApp, non affichés sur le site public. */
+const TELS: Record<string, string> = {"samuel-yadiaya": "699 58 20 08", "baha-jacques": "674 87 17 05 · 698 19 32 84", "paul-elanga": "697 01 51 19 · 688 51 76 99", "thomas-ropou": "679 62 07 83 · 699 45 84 01", "samuel-godjo": "697 53 86 53", "enow-robert": "679 96 39 46 · 699 53 00 83", "alphonse-kaimo": "696 30 93 63", "jean-claude-ania": "697 45 27 45", "nathan-tchakounte": "657 46 03 13", "alain-afnassa": "676 21 19 51", "abdoulaye-konai": "670 32 25 00 · 694 07 79 90", "veronique-abbou": "699 11 29 21"};
+const PASTEURS_: Docs = {
   "samuel-yadiaya": {
     nom: "Samuel Yadiaya", titre: "Pasteur principal", centre: "Siège", ordre: 1, rdv: true, photo: "",
     bio: P(`Serviteur de Dieu, Pasteur principal de l'Église à Ngaoundéré depuis 2012 et connu comme Révérend dans la Communauté Missionnaire Chrétienne Internationale. Marié à Blandine Yadiaya, il est père de famille.
@@ -64,6 +65,8 @@ const PASTEURS: Docs = {
   "abdoulaye-konai": resp("Abdoulaye Konaï", "Pasteur", "Wakwa", 11, "Missionnaire métropolitain et dirigeant du centre de Wakwa.", "Metropolitan missionary and leader of the Wakwa centre."),
   "veronique-abbou": resp("Véronique Abbou", "Pasteur", "Youkou", 12, "Dirigeante du centre de Youkou et cheffe du département de la louange.", "Leader of the Youkou centre and head of the worship department."),
 };
+
+const PASTEURS: Docs = Object.fromEntries(Object.entries(PASTEURS_).map(([id, p]) => [id, { ...p, tel: TELS[id] || "" }]));
 
 const H = (...l: string[]) => l.join("\n");
 const SEM = ["Mardi · Enseignement · 16 h – 20 h", "Mercredi · Réunion d'assemblée · 16 h – 18 h", "Vendredi · Nuit de prière · 19 h – 5 h", "Dimanche · Culte · 9 h – 12 h"];

@@ -113,7 +113,7 @@ export default function Contenu() {
             <li>les 11 départements avec responsables et adjoints ;</li>
             <li>les localités de l&apos;œuvre missionnaire et 8 articles.</li>
           </ul>
-          <p className="text-sm text-muted">Ce que vous avez déjà modifié dans la gestion n&apos;est jamais écrasé. Les numéros de téléphone internes des pasteurs et la liste des ouvriers ne sont pas dans ce contenu public : importez-les depuis les fichiers Excel fournis (Pasteurs et centres › Compléter depuis Excel ; Ouvriers et missionnaires › Importer).</p>
+          <p className="text-sm text-muted">Ce que vous avez déjà modifié dans la gestion n&apos;est jamais écrasé. Les numéros des pasteurs sont inclus (pour les rendez-vous et WhatsApp, sans être affichés au public). La liste des ouvriers s'importe depuis le fichier Excel fourni (Ouvriers et missionnaires › Importer depuis Excel).</p>
           <p className="text-sm text-muted">Aujourd&apos;hui : {pasteurs.length} pasteur(s), {centres.length} centre(s), {departements.length} département(s).</p>
           <div><button className="btn" disabled={busy} onClick={async () => {
             setBusy(true);

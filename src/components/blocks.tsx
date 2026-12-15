@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { waLink, waNumber } from "@/lib/whatsapp";
 import { Fragment, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { envoyerDemande } from "@/lib/demandes";
@@ -34,7 +35,12 @@ export function ContactBlock({ c }: { c: SiteConfig | null }) {
   if (!rows.length) return <p className="text-muted">{L("Les coordonnées du secrétariat seront affichées ici.", "The church office contact details will appear here.")}</p>;
   return (
     <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-      {rows.map(([k, val]) => (<Fragment key={k}><dt className="text-muted">{k}</dt><dd className="m-0 select-all [overflow-wrap:anywhere]">{val}</dd></Fragment>))}
+      {rows.map(([k, val]) => {
+        const wa = k === "WhatsApp" ? waNumber(val) : null;
+        return (<Fragment key={k}><dt className="text-muted">{k}</dt><dd className="m-0 [overflow-wrap:anywhere]">{wa
+          ? <a href={waLink(wa, L("Bonjour, je vous écris depuis le site de la CMCI Ngaoundéré.", "Hello, I'm writing from the CMFI Ngaoundéré website."))} target="_blank" rel="noopener">{val} · {L("écrire sur WhatsApp", "message on WhatsApp")} ↗</a>
+          : <span className="select-all">{val}</span>}</dd></Fragment>);
+      })}
     </dl>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
+import { waLink, waNumber } from "@/lib/whatsapp";
 import { usePathname } from "next/navigation";
 import { useDocument } from "@/lib/hooks";
 import { useLang } from "@/lib/i18n";
@@ -14,7 +16,15 @@ export default function Footer() {
   const mondial = v?.siteMondial || CMCI_GLOBAL_URL;
   const path = usePathname();
   if (path.startsWith("/admin")) return null;
-  return (
+  const wa = waNumber(c?.whatsapp);
+  return (<>
+    {wa && (
+      <a href={waLink(wa, L("Bonjour, je vous écris depuis le site de la CMCI Ngaoundéré.", "Hello, I'm writing from the CMFI Ngaoundéré website."))} target="_blank" rel="noopener"
+        className="fixed bottom-4 right-4 z-40 flex min-h-[48px] items-center gap-2 rounded-full bg-[#1B7F4C] px-4 text-sm font-semibold text-white no-underline shadow-[0_2px_10px_rgb(5_45_92/0.25)] transition-transform duration-150 hover:bg-[#166B40] active:scale-[0.97] print:hidden"
+        aria-label={L("Écrire à l'église sur WhatsApp", "Message the church on WhatsApp")}>
+        <MessageCircle size={20} aria-hidden /><span className="hidden sm:inline">{L("Écrire sur WhatsApp", "WhatsApp us")}</span>
+      </a>
+    )}
     <footer className="mt-20 bg-band text-band-ink print:hidden">
       <div className="page grid gap-8 py-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
@@ -40,5 +50,5 @@ export default function Footer() {
         </div>
       </div>
     </footer>
-  );
+  </>);
 }

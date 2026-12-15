@@ -1,4 +1,5 @@
 import { BIEN_CATS, ETATS, FIN_IN, FIN_OUT, ROLES } from "./format";
+import { CIBLES } from "./whatsapp";
 
 export const GROUPES_OUVRIERS = ["Candidat missionnaire", "Chef d'équipe d'évangélisation", "Intercesseur", "Ministre aux enfants", "Choriste", "Ouvrier de centre"];
 
@@ -67,6 +68,20 @@ export const ENTITIES: Record<string, Entity> = {
       { k: "tel2", l: "Autre téléphone", t: "tel" },
       { k: "groupes", l: "Groupes", t: "tags", o: GROUPES_OUVRIERS, full: true },
       { k: "note", l: "Observations", t: "textarea", full: true },
+    ],
+  },
+  automatismes: {
+    path: "automatismes", label: "message automatique", fields: [
+      { k: "nom", l: "Nom du message", req: true, full: true, hint: "pour le retrouver, ex. Rappel du lundi aux pasteurs" },
+      { k: "actif", l: "État", t: "bool", boolLabels: ["Actif : envoyé automatiquement", "En pause"] },
+      { k: "cible", l: "Destinataires", t: "select", o: CIBLES },
+      { k: "centre", l: "Centre (membres d'un seul centre)", t: "select", o: (c) => ["", ...c], hint: "facultatif" },
+      { k: "numeros", l: "Numéros précis", t: "textarea", full: true, hint: "un par ligne, ex. Joseph Nana Gado : 693 28 96 97 (si Destinataires = Numéros précis)" },
+      { k: "frequence", l: "Quand", t: "select", o: [{ v: "quotidien", l: "Chaque jour" }, { v: "hebdo", l: "Chaque semaine" }, { v: "mensuel", l: "Chaque mois" }, { v: "date", l: "Une seule fois, à une date" }] },
+      { k: "jour", l: "Jour de la semaine", t: "select", o: ["", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"], hint: "si chaque semaine" },
+      { k: "jourMois", l: "Jour du mois", t: "number", hint: "si chaque mois, ex. 1" },
+      { k: "date", l: "Date", t: "date", hint: "si une seule fois" },
+      { k: "message", l: "Message", t: "long", req: true, full: true, hint: "{nom} et {prenom} : la personne ; {date} : aujourd'hui ; {programme} : programme de la semaine ; {demandes} : demandes en attente" },
     ],
   },
   pasteurs: {
@@ -178,6 +193,7 @@ export const ENTITIES: Record<string, Entity> = {
 export const DEFAULTS: Record<string, Record<string, unknown>> = {
   membres: { role: "Membre", actif: "Actif", sexe: "Homme" },
   ouvriers: { groupes: [] },
+  automatismes: { actif: false, cible: "pasteurs", frequence: "hebdo", jour: "Lundi" },
   biens: { quantite: 1, etat: "Bon état", categorie: BIEN_CATS[0], centre: "Siège", origine: "Achat" },
   finances: { type: "entree", categorie: FIN_IN[0], mode: "Espèces", centre: "Siège" },
   pasteurs: { rdv: true, titre: "Pasteur" },
