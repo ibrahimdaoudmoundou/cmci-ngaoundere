@@ -1,71 +1,159 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import {
+  BookOpen, CalendarClock, CalendarDays, ChevronDown, Church, Home, LayoutDashboard, MapPinned, Menu, Network, Newspaper, Route, UserRound, Users, X, type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLang } from "@/lib/i18n";
 import Logo from "./Logo";
 
+interface Item { href: string; label: string; sub: string; icon: LucideIcon }
+
+/** Menu du site : une seule barre, sans défilement horizontal.
+ *  Grand écran : 4 entrées + un menu déroulant « L'église ». Téléphone et tablette : bouton Menu, panneau complet. */
 export default function Header() {
   const path = usePathname();
   const { user, droits, profil } = useAuth();
   const { L, lang, setLang } = useLang();
-  const links: [string, string][] = [
-    ["/", L("Accueil", "Home")],
-    ["/eglise", L("Notre église", "About us")],
-    ["/programme", L("Vie de l'église", "Church life")],
-    ["/departements", L("Départements", "Departments")],
-    ["/actualites", L("Actualités", "News")],
-    ["/missions", L("Œuvre missionnaire", "Outreach")],
-    ["/centres", L("Centres", "Centres")],
-    ["/pasteurs", L("Pasteurs", "Pastors")],
-    ["/librairie", L("Librairie", "Bookshop")],
-    ["/rendez-vous", L("Rendez-vous", "Appointments")],
+  const [open, setOpen] = useState(false);      // panneau mobile
+  const [drop, setDrop] = useState(false);      // menu déroulant « L'église »
+  const dropRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { setOpen(false); setDrop(false); }, [path]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (open) btnRef.current?.focus(); setOpen(false); setDrop(false); } };
+    const c = (e: MouseEvent) => { if (drop && dropRef.current && !dropRef.current.contains(e.target as Node)) setDrop(false); };
+    addEventListener("keydown", k); addEventListener("mousedown", c);
+    return () => { removeEventListener("keydown", k); removeEventListener("mousedown", c); };
+  }, [open, drop]);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
+
+  const eglise: Item[] = [
+    { href: "/eglise", label: L("Notre église", "About us"), sub: L("Vision, histoire, année 2025", "Vision, history, 2025"), icon: Church },
+    { href: "/programme", label: L("Vie de l'église", "Church life"), sub: L("Cultes et réunions de la semaine", "Weekly services"), icon: CalendarDays },
+    { href: "/departements", label: L("Départements", "Departments"), sub: L("Responsables et programmes", "Leaders and schedules"), icon: Network },
+    { href: "/pasteurs", label: L("Pasteurs", "Pastors"), sub: L("Ceux qui servent l'église", "Those who serve"), icon: Users },
+    { href: "/centres", label: L("Centres", "Centres"), sub: L("Les 11 centres sur la carte", "The 11 centres on the map"), icon: MapPinned },
+    { href: "/missions", label: L("Œuvre missionnaire", "Outreach"), sub: L("Localités et villages", "Localities and villages"), icon: Route },
+  ];
+  const autres: Item[] = [
+    { href: "/", label: L("Accueil", "Home"), sub: "", icon: Home },
+    { href: "/actualites", label: L("Actualités", "News"), sub: L("Articles et annonces", "Articles and notices"), icon: Newspaper },
+    { href: "/librairie", label: L("Librairie", "Bookshop"), sub: L("Livres pour grandir", "Books to grow"), icon: BookOpen },
+    { href: "/rendez-vous", label: L("Rendez-vous", "Appointments"), sub: L("Rencontrer un pasteur", "Meet a pastor"), icon: CalendarClock },
   ];
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const egliseOn = eglise.some((i) => active(i.href));
   const first = (profil?.nom || user?.displayName || "").split(" ")[0];
+  const compte = user ? (droits.gestion ? { href: "/admin", label: L("Gestion", "Admin"), icon: LayoutDashboard } : { href: "/mon-espace", label: first ? first : L("Mon espace", "My space"), icon: UserRound })
+    : { href: "/connexion", label: L("Se connecter", "Sign in"), icon: UserRound };
   if (path.startsWith("/admin")) return null;
+
+  const lien = (href: string, label: string) => (
+    <Link href={href} aria-current={active(href) ? "page" : undefined}
+      className={`relative flex min-h-[44px] items-center rounded-md px-3 text-[0.92rem] font-medium no-underline transition-colors ${active(href) ? "text-band-ink after:absolute after:inset-x-3 after:bottom-1 after:h-[2px] after:rounded after:bg-sun" : "text-band-muted hover:bg-white/[0.07] hover:text-band-ink"}`}>
+      {label}
+    </Link>
+  );
+  const Langue = ({ big = false }: { big?: boolean }) => (
+    <div className={`flex overflow-hidden rounded-full border border-white/30 font-semibold ${big ? "text-sm" : "text-xs"}`} role="group" aria-label="Langue / Language">
+      {(["fr", "en"] as const).map((l) => (
+        <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+          className={`${big ? "min-h-[44px] flex-1 px-4" : "min-h-[32px] px-2.5"} uppercase ${lang === l ? "bg-sun text-band" : "text-band-ink hover:bg-white/10"}`}>{big ? (l === "fr" ? "Français" : "English") : l}</button>
+      ))}
+    </div>
+  );
+
   return (
-    <>
-      <div className="bg-band text-band-ink print:hidden">
-        <div className="page flex items-center justify-between gap-3 py-3">
-          <Link href="/" className="flex min-w-0 items-center gap-3 text-band-ink no-underline">
-            <Logo size={36} />
-            <span className="min-w-0 leading-tight">
-              <span className="block font-display text-[1.05rem] tracking-wide">C.M.C.I. Ngaoundéré</span>
-              <span className="hidden truncate text-[0.72rem] text-band-muted sm:block">
-                {L("Communauté Missionnaire Chrétienne Internationale", "Christian Missionary Fellowship International")}
-              </span>
-            </span>
-          </Link>
-          <div className="flex flex-none items-center gap-2 text-sm">
-            <div className="flex overflow-hidden rounded-full border border-white/30 text-xs font-semibold" role="group" aria-label="Langue / Language">
-              {(["fr", "en"] as const).map((l) => (
-                <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                  className={`px-2.5 py-1.5 uppercase ${lang === l ? "bg-sun text-[#052D5C]" : "text-band-ink hover:bg-white/10"}`}>{l}</button>
-              ))}
-            </div>
-            <Link href={user ? "/mon-espace" : "/connexion"} className="btn-band btn-sm">
-              {user ? (first ? `${L("Mon espace", "My space")} · ${first}` : L("Mon espace", "My space")) : L("Se connecter", "Sign in")}
-            </Link>
+    <header className="sticky top-0 z-40 bg-band text-band-ink print:hidden">
+      <div className="page flex h-16 items-center gap-3">
+        <Link href="/" className="flex min-w-0 items-center gap-3 text-band-ink no-underline">
+          <Logo size={38} />
+          <span className="min-w-0 leading-tight">
+            <span className="block font-display text-[1.08rem]">C.M.C.I. Ngaoundéré</span>
+            <span className="hidden truncate text-[0.72rem] text-band-muted sm:block xl:hidden 2xl:block">{L("Communauté Missionnaire Chrétienne Internationale", "Christian Missionary Fellowship International")}</span>
+          </span>
+        </Link>
+
+        {/* Grand écran */}
+        <nav aria-label={L("Navigation principale", "Main navigation")} className="ml-auto hidden items-center gap-0.5 xl:flex">
+          {lien("/", L("Accueil", "Home"))}
+          <div ref={dropRef} className="relative">
+            <button onClick={() => setDrop((d) => !d)} aria-expanded={drop} aria-haspopup="true"
+              className={`relative flex min-h-[44px] items-center gap-1 rounded-md px-3 text-[0.92rem] font-medium transition-colors ${egliseOn || drop ? "text-band-ink" : "text-band-muted hover:bg-white/[0.07] hover:text-band-ink"} ${egliseOn ? "after:absolute after:inset-x-3 after:bottom-1 after:h-[2px] after:rounded after:bg-sun" : ""}`}>
+              {L("L'église", "The church")}<ChevronDown size={16} aria-hidden className={`transition-transform duration-200 ${drop ? "rotate-180" : ""}`} />
+            </button>
+            {drop && (
+              <div className="menu-in absolute left-1/2 top-full z-50 mt-2 grid w-[560px] -translate-x-1/2 grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-2 text-ink shadow-[0_12px_32px_rgb(5_45_92/0.18)]">
+                {eglise.map((i) => (
+                  <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}
+                    className={`flex items-start gap-3 rounded-lg p-3 no-underline hover:bg-surface-2 ${active(i.href) ? "bg-gold-soft" : ""}`}>
+                    <i.icon size={20} aria-hidden className="mt-0.5 flex-none text-green" />
+                    <span><span className="block font-semibold text-ink">{i.label}</span><span className="text-[0.82rem] text-muted">{i.sub}</span></span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
+          {lien("/actualites", L("Actualités", "News"))}
+          {lien("/librairie", L("Librairie", "Bookshop"))}
+        </nav>
+        <div className="ml-auto flex flex-none items-center gap-2 xl:ml-3">
+          <div className="hidden sm:block"><Langue /></div>
+          <Link href="/rendez-vous" className="btn-gold btn-sm hidden xl:inline-flex">{L("Prendre rendez-vous", "Book a visit")}</Link>
+          <Link href={compte.href} className="btn-band btn-sm hidden sm:inline-flex"><compte.icon size={16} aria-hidden />{compte.label}</Link>
+          <button ref={btnRef} onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-mobile"
+            className="flex min-h-[44px] items-center gap-2 rounded-md border border-white/25 px-3 text-sm font-semibold text-band-ink hover:bg-white/10 xl:hidden">
+            <Menu size={20} aria-hidden />{L("Menu", "Menu")}
+          </button>
         </div>
       </div>
-      <nav aria-label={L("Navigation principale", "Main navigation")} className="sticky top-0 z-30 print:hidden border-b border-line bg-surface">
-        <div className="page flex overflow-x-auto [scrollbar-width:none]">
-          {links.map(([href, label]) => (
-            <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}
-              className={`whitespace-nowrap border-b-2 px-3 pb-3 pt-3.5 text-[0.9rem] font-medium no-underline ${active(href) ? "border-sun text-green" : "border-transparent text-muted hover:text-ink"}`}>
-              {label}
-            </Link>
-          ))}
-          {droits.gestion && (
-            <Link href="/admin" aria-current={active("/admin") ? "page" : undefined}
-              className={`ml-auto whitespace-nowrap border-b-2 px-3 pb-3 pt-3.5 text-[0.9rem] font-semibold text-gold no-underline ${active("/admin") ? "border-sun" : "border-transparent"}`}>
-              {L("Gestion", "Admin")}
-            </Link>
-          )}
+
+      {/* Téléphone et tablette : panneau plein écran, tout visible sans défilement horizontal */}
+      {open && (
+        <div id="menu-mobile" role="dialog" aria-modal="true" aria-label={L("Menu", "Menu")} className="fixed inset-0 z-50 xl:hidden">
+          <div className="absolute inset-0 bg-band/60" onClick={() => setOpen(false)} aria-hidden />
+          <div className="panel-in absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-surface text-ink">
+            <div className="flex h-16 flex-none items-center justify-between border-b border-line px-4">
+              <span className="font-display text-lg">{L("Menu", "Menu")}</span>
+              <button onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-md hover:bg-surface-2" aria-label={L("Fermer le menu", "Close menu")}><X size={22} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-4">
+              <nav aria-label={L("Navigation principale", "Main navigation")} className="grid gap-5">
+                <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
+                  {autres.map((i) => (
+                    <li key={i.href}><Link href={i.href} aria-current={active(i.href) ? "page" : undefined}
+                      className={`flex min-h-[52px] items-center gap-2.5 rounded-lg border px-3 text-[0.95rem] font-semibold no-underline ${active(i.href) ? "border-green bg-gold-soft text-ink" : "border-line text-ink hover:bg-surface-2"}`}>
+                      <i.icon size={19} aria-hidden className="flex-none text-green" />{i.label}</Link></li>
+                  ))}
+                </ul>
+                <div className="grid gap-1">
+                  <p className="px-1 text-[0.8rem] font-semibold text-muted">{L("L'église", "The church")}</p>
+                  {eglise.map((i) => (
+                    <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 no-underline ${active(i.href) ? "bg-gold-soft" : "hover:bg-surface-2"}`}>
+                      <i.icon size={20} aria-hidden className="flex-none text-green" />
+                      <span><span className="block font-semibold text-ink">{i.label}</span><span className="text-[0.82rem] text-muted">{i.sub}</span></span>
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            </div>
+            <div className="grid flex-none gap-2.5 border-t border-line bg-band p-4">
+              <Langue big />
+              <Link href={compte.href} className="btn-gold w-full"><compte.icon size={18} aria-hidden />{compte.label}</Link>
+              {user && droits.gestion && <Link href="/mon-espace" className="btn-band w-full">{L("Mon espace", "My space")}</Link>}
+            </div>
+          </div>
         </div>
-      </nav>
-    </>
+      )}
+    </header>
   );
 }

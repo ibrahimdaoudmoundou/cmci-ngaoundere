@@ -248,12 +248,12 @@ function TabsBar({ tabs }: { tabs: Tab[] }) {
     (e.currentTarget.parentElement?.children[n] as HTMLElement | undefined)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Sections" className="-mx-4 flex overflow-x-auto border-b border-line px-4 [scrollbar-width:none] print:hidden sm:mx-0 sm:px-0">
+    <div role="tablist" aria-label="Sections" className="flex flex-wrap gap-x-1 border-b border-line print:hidden">
       {tabs.map((t, i) => {
         const on = t.id === cur;
         return (
           <button key={t.id} role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => go(t.id)} onKeyDown={(e) => key(e, i)}
-            className={`relative -mb-px flex min-h-[44px] flex-none items-center gap-2 whitespace-nowrap border-b-2 px-3.5 text-[0.9rem] transition-colors ${on ? "border-green font-semibold text-ink" : "border-transparent text-muted hover:border-line hover:text-ink"}`}>
+            className={`relative -mb-px flex min-h-[44px] items-center gap-2 border-b-2 px-3 text-[0.9rem] transition-colors ${on ? "border-green font-semibold text-ink" : "border-transparent text-muted hover:border-line hover:text-ink"}`}>
             {t.label}
             {t.count !== undefined && <span className={`rounded-full px-1.5 text-[0.72rem] font-semibold tabular-nums ${on ? "bg-gold-soft text-green" : "bg-surface-2 text-muted"}`}>{t.count}</span>}
           </button>

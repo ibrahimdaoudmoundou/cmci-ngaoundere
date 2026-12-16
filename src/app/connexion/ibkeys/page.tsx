@@ -26,7 +26,7 @@ export default function RetourIbkeys() {
       return;
     }
     finishIbkeys(code, saved.verifier, callbackUrl())
-      .then(() => router.replace(saved.suite || "/mon-espace"))
+      .then(() => router.replace(saved.suite && saved.suite !== "/connexion" ? saved.suite : "/connexion"))
       .catch((e: unknown) => {
         if (e instanceof IbkeysError && e.code === "not_configured")
           setErr(L("La connexion IBKEYS n'est pas encore activée sur ce site. Utilisez l'e-mail ou Google en attendant.", "IBKEYS sign-in is not enabled on this site yet. Please use e-mail or Google for now."));

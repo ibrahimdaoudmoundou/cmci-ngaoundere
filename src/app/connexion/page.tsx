@@ -10,7 +10,7 @@ import { useLang } from "@/lib/i18n";
 import { startIbkeysLogin } from "@/lib/ibkeys";
 
 export default function Connexion() {
-  const { user, login, register, google, resetPassword } = useAuth();
+  const { user, loading, droits, login, register, google, resetPassword } = useAuth();
   const router = useRouter();
   const { L, en } = useLang();
   const centres = useCollection<Centre>("centres");
@@ -18,9 +18,11 @@ export default function Connexion() {
   const [f, setF] = useState({ nom: "", tel: "", email: "", pass: "", quartier: "", centre: "" });
   const [err, setErr] = useState(""); const [info, setInfo] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }));
-  const suite = () => { const s = new URLSearchParams(location.search).get("suite"); return s && s.startsWith("/") ? s : "/mon-espace"; };
+  const demande = () => { const s = new URLSearchParams(location.search).get("suite"); return s && s.startsWith("/") ? s : ""; };
+  const suite = () => demande() || "/connexion";
 
-  useEffect(() => { if (user) router.replace(suite()); }, [user, router]);
+  // Une fois connecté : la gestion pour l'administration, le secrétariat et la trésorerie ; « Mon espace » pour les fidèles.
+  useEffect(() => { if (user && !loading) router.replace(demande() || (droits.gestion ? "/admin" : "/mon-espace")); }, [user, loading, droits.gestion, router]);
 
   async function run(fn: () => Promise<void>) {
     setErr(""); setInfo(""); setBusy(true);
