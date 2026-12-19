@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import Logo from "@/components/Logo";
 import { Apercu2025 } from "@/components/Annee2025";
 import { BookCard, BuyModal, ContactBlock, PastorBlock } from "@/components/blocks";
 import { AnnonceStrip, ArticleCard, visibles } from "@/components/news";
@@ -13,11 +12,12 @@ import { CMCI_GLOBAL_URL, fshort } from "@/lib/format";
 import { VISION_DEFAUT } from "@/lib/vision";
 import type { Activite, Article, Centre, Departement, Livre, Localite, Pasteur, SiteConfig, Vision, WithId } from "@/lib/types";
 
+/** En-tête de section à la manière du site mondial : petite rubrique bleue, grand titre, lien à droite. */
 function SectionHead({ eyebrow, title, href, cta }: { eyebrow: string; title: string; href?: string; cta?: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><div className="eyebrow">{eyebrow}</div><h2 className="h2 mt-1">{title}</h2></div>
-      {href && <Link className="btn-ghost" href={href}>{cta}</Link>}
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      <div><p className="eyebrow">{eyebrow}</p><h2 className="h2 mt-1">{title}</h2></div>
+      {href && <Link className="inline-flex items-center gap-1.5 text-[0.95rem] font-medium" href={href}>{cta} <span aria-hidden>→</span></Link>}
     </div>
   );
 }
@@ -46,46 +46,55 @@ export default function Accueil() {
 
   return (
     <main>
-      {/* ---------- Ouverture ---------- */}
-      <section className="relative overflow-hidden bg-band text-band-ink">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" preserveAspectRatio="xMidYMin slice" viewBox="0 0 1200 600">
-          <path d="M0 520 C 180 470 330 500 470 470 S 760 420 900 455 1100 430 1200 445 V600 H0Z" fill="#04244A" opacity=".55" />
-          <path d="M0 560 C 220 530 380 555 560 528 S 900 505 1200 530 V600 H0Z" fill="#031B38" opacity=".7" />
-        </svg>
-        <div className="page relative grid items-end gap-8 pb-14 pt-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      {/* ---------- Ouverture : comme le site mondial de la CMCI, photo pleine largeur sous un voile bleu nuit ---------- */}
+      <section className="relative isolate overflow-hidden bg-band text-band-ink">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/photos/2025-10-evangelisation.jpg" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-band/80" aria-hidden />
+        <div className="page grid items-center gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div>
-            <div className="flex flex-wrap items-center gap-3 text-[0.78rem] text-band-muted">
-              <Logo size={64} /> Ngaoundéré · Adamaoua · {L("Cameroun", "Cameroon")}
-            </div>
-            <h1 className="mt-6 text-[2.2rem] leading-[1.08] tracking-[0.01em] sm:text-[3.5rem]">
-              {en ? <>Christian Missionary<br />Fellowship <span className="text-sun">International</span></> : <>Communauté Missionnaire<br />Chrétienne <span className="text-sun">Internationale</span></>}
+            <p className="text-[1rem] text-band-ink/90 sm:text-[1.05rem]">{L("Allez… et faites de toutes les nations des disciples", "Go… and make disciples of all nations")}</p>
+            <h1 className="mt-4 text-[2rem] uppercase leading-[1.08] sm:text-[3rem]">
+              {en ? "Christian Missionary Fellowship International" : "Communauté Missionnaire Chrétienne Internationale"}
             </h1>
-            <p className="mt-5 max-w-[56ch] font-display text-[1.15rem] leading-snug text-band-ink/90">
-              {config?.messageAccueil ? config.messageAccueil : L(
-                "« Allez, faites de toutes les nations des disciples, les baptisant au nom du Père, du Fils et du Saint-Esprit. »",
-                "“Go ye therefore, and teach all nations, baptizing them in the name of the Father, and of the Son, and of the Holy Ghost.”")}
-              {!config?.messageAccueil && <span className="ml-2 font-sans text-sm font-semibold text-sun">{L("Matthieu 28:19", "Matthew 28:19")}</span>}
+            <p className="mt-2 font-display text-[1.25rem] text-sun sm:text-[1.5rem]">{L("Église de Ngaoundéré", "Ngaoundéré church")}</p>
+            <p className="mt-5 max-w-[58ch] text-[1.02rem] text-band-ink/90">
+              {L("Une église locale de la CMCI dans la province spirituelle de l'Adamaoua : onze centres dans les quartiers de la ville, l'Évangile porté dans les localités et les villages, sous la conduite du Pasteur Samuel Yadiaya.",
+                "A local CMFI church in the spiritual province of Adamawa: eleven neighbourhood centres, the Gospel carried to localities and villages, led by Pastor Samuel Yadiaya.")}
             </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <Link className="btn-gold" href="/programme">{L("Nous rejoindre au culte", "Join us for worship")}</Link>
-              <Link className="btn-band" href="/rendez-vous">{L("Prendre rendez-vous", "Book an appointment")}</Link>
-              <Link className="btn-band" href="/eglise">{L("Notre vision", "Our vision")}</Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link className="btn" href="/programme">{L("Nous rejoindre au culte", "Join us for worship")} <span aria-hidden>→</span></Link>
+              <Link className="btn-band" href="/centres">{L("Nos centres", "Our centres")}</Link>
             </div>
           </div>
-          <div className="grid min-w-0 gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/photos/2025-10-evangelisation.jpg" alt={L("Évangélisation de l'Église à Ngaoundéré, octobre 2025", "Church evangelism in Ngaoundéré, October 2025")} className="hidden aspect-[16/10] w-full rounded-2xl border border-white/15 object-cover md:block" />
-          <aside className="min-w-0 rounded-2xl border border-white/15 bg-band-2 p-5" aria-label={L("Programme", "Schedule")}>
-            <div className="flex items-center justify-between gap-3"><div className="eyebrow text-sun">{L("Église centrale · cette semaine", "Central church · this week")}</div><Link href="/programme" className="text-xs text-band-muted">{L("Tout voir", "See all")} →</Link></div>
+          <aside className="min-w-0 rounded border border-line bg-surface p-5 text-ink" aria-label={L("Programme", "Schedule")}>
+            <div className="flex items-center justify-between gap-3"><h2 className="text-[1.15rem]">{L("Cette semaine à l'église centrale", "This week at the central church")}</h2></div>
             <ul className="mt-3 grid gap-2.5">
               {pr.length ? pr.map((p) => (
-                <li key={p.id} className="flex justify-between gap-3 border-b border-dashed border-white/15 pb-2.5 last:border-0 last:pb-0">
-                  <span>{tr(p, "titre")}</span><span className="whitespace-nowrap font-mono text-sm text-sun">{p.date ? fshort(p.date) : V(p.jour)} {p.heure}</span>
+                <li key={p.id} className="flex justify-between gap-3 border-b border-line pb-2.5 last:border-0 last:pb-0">
+                  <span>{tr(p, "titre")}</span><span className="whitespace-nowrap text-sm tabular-nums text-green">{p.date ? fshort(p.date) : V(p.jour)} {p.heure}</span>
                 </li>
-              )) : <li className="text-band-muted">{prog.loading ? L("Chargement…", "Loading…") : L("Le programme sera publié ici.", "The schedule will be published here.")}</li>}
+              )) : <li className="text-muted">{prog.loading ? L("Chargement…", "Loading…") : L("Le programme sera publié ici.", "The schedule will be published here.")}</li>}
             </ul>
+            <Link href="/programme" className="mt-3 inline-flex text-sm font-medium">{L("Tout le programme", "Full schedule")} →</Link>
           </aside>
-          </div>
+        </div>
+      </section>
+
+      {/* ---------- Les quatre mots de la CMCI ---------- */}
+      <section className="border-b border-line bg-surface">
+        <div className="page grid gap-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            [L("Chrétienne", "Christian"), L("Que chacun et chaque chose dans l'œuvre soit à l'image du Christ.", "That everyone and everything in the work bear the image of Christ.")],
+            [L("Missionnaire", "Missionary"), L("Former, équiper et envoyer : chacun est un missionnaire, qu'il reste ou qu'il parte.", "Training, equipping and sending: everyone is a missionary, whether they stay or go.")],
+            [L("Communion", "Fellowship"), L("Marcher avec le Seigneur sans nuage et vivre en profonde communion les uns avec les autres.", "Walking with the Lord without a cloud and living in deep fellowship with one another.")],
+            [L("Internationale", "International"), L("Une œuvre qui part de Ngaoundéré et de l'Adamaoua vers les extrémités de la terre.", "A work reaching from Ngaoundéré and Adamawa to the ends of the earth.")],
+          ].map(([t, d]) => (
+            <div key={t} className="border-l-2 border-green pl-4">
+              <h2 className="text-[1.05rem] uppercase">{t}</h2>
+              <p className="mt-2 text-[0.95rem] text-muted">{d}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -96,10 +105,10 @@ export default function Accueil() {
         <section className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="grid content-start gap-4">
             <div className="eyebrow">{L("Notre vision", "Our vision")}</div>
-            <p className="font-display text-[1.45rem] leading-snug sm:text-[1.8rem]">{visionText}</p>
+            <p className="font-display text-[1.25rem] font-normal leading-[1.55] sm:text-[1.45rem]">{visionText}</p>
             <div><Link href="/eglise" className="btn-ghost">{L("Découvrir notre église", "Discover our church")}</Link></div>
           </div>
-          <div className="panel grid content-start gap-3 bg-surface-2">
+          <div className="panel grid content-start gap-3 self-start border-l-2 border-l-green">
             <div className="eyebrow">{L("Une église locale, une famille mondiale", "A local church, a worldwide family")}</div>
             <p className="text-[0.95rem]">{L(
               "L'église de Ngaoundéré fait partie de la Communauté Missionnaire Chrétienne Internationale, née à Yaoundé en 1975 et présente aujourd'hui dans de nombreuses nations.",

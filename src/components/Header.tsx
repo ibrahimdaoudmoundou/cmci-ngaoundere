@@ -56,63 +56,72 @@ export default function Header() {
     : { href: "/connexion", label: L("Se connecter", "Sign in"), icon: UserRound };
   if (path.startsWith("/admin")) return null;
 
-  const lien = (href: string, label: string) => (
+  const lien = (href: string, label: string, Icon: LucideIcon) => (
     <Link href={href} aria-current={active(href) ? "page" : undefined}
-      className={`relative flex min-h-[44px] items-center rounded-md px-3 text-[0.92rem] font-medium no-underline transition-colors ${active(href) ? "text-band-ink after:absolute after:inset-x-3 after:bottom-1 after:h-[2px] after:rounded after:bg-sun" : "text-band-muted hover:bg-white/[0.07] hover:text-band-ink"}`}>
-      {label}
+      className={`flex min-h-[44px] items-center gap-2 rounded-sm px-3 text-[0.94rem] font-medium no-underline transition-colors ${active(href) ? "text-green" : "text-ink hover:text-green"}`}>
+      <Icon size={18} strokeWidth={1.8} aria-hidden />{label}
     </Link>
   );
-  const Langue = ({ big = false }: { big?: boolean }) => (
-    <div className={`flex overflow-hidden rounded-full border border-white/30 font-semibold ${big ? "text-sm" : "text-xs"}`} role="group" aria-label="Langue / Language">
-      {(["fr", "en"] as const).map((l) => (
-        <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-          className={`${big ? "min-h-[44px] flex-1 px-4" : "min-h-[32px] px-2.5"} uppercase ${lang === l ? "bg-sun text-band" : "text-band-ink hover:bg-white/10"}`}>{big ? (l === "fr" ? "Français" : "English") : l}</button>
-      ))}
-    </div>
-  );
+  const courant = [...eglise, ...autres].find((i) => i.href !== "/" && active(i.href));
+  const fil = path.startsWith("/connexion") ? L("Connexion", "Sign in") : path.startsWith("/mon-espace") ? L("Mon espace", "My space") : courant?.label;
 
   return (
-    <header className="sticky top-0 z-40 bg-band text-band-ink print:hidden">
-      <div className="page flex h-16 items-center gap-3">
-        <Link href="/" className="flex min-w-0 items-center gap-3 text-band-ink no-underline">
-          <Logo size={38} />
-          <span className="min-w-0 leading-tight">
-            <span className="block font-display text-[1.08rem]">C.M.C.I. Ngaoundéré</span>
-            <span className="hidden truncate text-[0.72rem] text-band-muted sm:block xl:hidden 2xl:block">{L("Communauté Missionnaire Chrétienne Internationale", "Christian Missionary Fellowship International")}</span>
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 print:hidden">
+      {/* Barre principale, comme le site mondial de la CMCI */}
+      <div className="border-b border-line bg-bg">
+        <div className="page flex h-16 items-center gap-2">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 text-ink no-underline">
+            <Logo size={38} />
+            <span className="min-w-0 leading-tight">
+              <span className="block font-display text-[1.02rem] font-bold">CMCI Ngaoundéré</span>
+              <span className="hidden truncate text-[0.72rem] text-muted sm:block xl:hidden 2xl:block">{L("Communauté Missionnaire Chrétienne Internationale", "Christian Missionary Fellowship International")}</span>
+            </span>
+          </Link>
 
-        {/* Grand écran */}
-        <nav aria-label={L("Navigation principale", "Main navigation")} className="ml-auto hidden items-center gap-0.5 xl:flex">
-          {lien("/", L("Accueil", "Home"))}
-          <div ref={dropRef} className="relative">
-            <button onClick={() => setDrop((d) => !d)} aria-expanded={drop} aria-haspopup="true"
-              className={`relative flex min-h-[44px] items-center gap-1 rounded-md px-3 text-[0.92rem] font-medium transition-colors ${egliseOn || drop ? "text-band-ink" : "text-band-muted hover:bg-white/[0.07] hover:text-band-ink"} ${egliseOn ? "after:absolute after:inset-x-3 after:bottom-1 after:h-[2px] after:rounded after:bg-sun" : ""}`}>
-              {L("L'église", "The church")}<ChevronDown size={16} aria-hidden className={`transition-transform duration-200 ${drop ? "rotate-180" : ""}`} />
+          <nav aria-label={L("Navigation principale", "Main navigation")} className="ml-auto hidden items-center xl:flex">
+            {lien("/", L("Accueil", "Home"), Home)}
+            <div ref={dropRef} className="relative">
+              <button onClick={() => setDrop((d) => !d)} aria-expanded={drop} aria-haspopup="true"
+                className={`flex min-h-[44px] items-center gap-2 rounded-sm px-3 text-[0.94rem] font-medium transition-colors ${egliseOn || drop ? "text-green" : "text-ink hover:text-green"}`}>
+                <Church size={18} strokeWidth={1.8} aria-hidden />{L("L'église", "The church")}<ChevronDown size={15} aria-hidden className={`transition-transform duration-200 ${drop ? "rotate-180" : ""}`} />
+              </button>
+              {drop && (
+                <div className="menu-in absolute left-1/2 top-full z-50 mt-2 grid w-[560px] -translate-x-1/2 grid-cols-2 gap-1 rounded border border-line bg-surface p-2 text-ink shadow-[0_12px_32px_rgb(15_27_62/0.14)]">
+                  {eglise.map((i) => (
+                    <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}
+                      className={`flex items-start gap-3 rounded-sm p-3 no-underline hover:bg-surface-2 ${active(i.href) ? "bg-gold-soft" : ""}`}>
+                      <i.icon size={20} aria-hidden className="mt-0.5 flex-none text-green" />
+                      <span><span className="block font-semibold text-ink">{i.label}</span><span className="text-[0.82rem] text-muted">{i.sub}</span></span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            {lien("/actualites", L("Actualités", "News"), Newspaper)}
+            {lien("/librairie", L("Librairie", "Bookshop"), BookOpen)}
+            {lien("/rendez-vous", L("Rendez-vous", "Appointments"), CalendarClock)}
+          </nav>
+          <div className="ml-auto flex flex-none items-center gap-2 xl:ml-3">
+            <Link href={compte.href} className="btn-ghost btn-sm hidden sm:inline-flex"><compte.icon size={16} aria-hidden />{compte.label}</Link>
+            <button ref={btnRef} onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-mobile"
+              className="flex min-h-[44px] items-center gap-2 rounded-sm border border-line bg-surface px-3 text-sm font-medium text-ink hover:border-green hover:text-green xl:hidden">
+              <Menu size={20} aria-hidden />{L("Menu", "Menu")}
             </button>
-            {drop && (
-              <div className="menu-in absolute left-1/2 top-full z-50 mt-2 grid w-[560px] -translate-x-1/2 grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-2 text-ink shadow-[0_12px_32px_rgb(5_45_92/0.18)]">
-                {eglise.map((i) => (
-                  <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}
-                    className={`flex items-start gap-3 rounded-lg p-3 no-underline hover:bg-surface-2 ${active(i.href) ? "bg-gold-soft" : ""}`}>
-                    <i.icon size={20} aria-hidden className="mt-0.5 flex-none text-green" />
-                    <span><span className="block font-semibold text-ink">{i.label}</span><span className="text-[0.82rem] text-muted">{i.sub}</span></span>
-                  </Link>
-                ))}
-              </div>
-            )}
           </div>
-          {lien("/actualites", L("Actualités", "News"))}
-          {lien("/librairie", L("Librairie", "Bookshop"))}
-        </nav>
-        <div className="ml-auto flex flex-none items-center gap-2 xl:ml-3">
-          <div className="hidden sm:block"><Langue /></div>
-          <Link href="/rendez-vous" className="btn-gold btn-sm hidden xl:inline-flex">{L("Prendre rendez-vous", "Book a visit")}</Link>
-          <Link href={compte.href} className="btn-band btn-sm hidden sm:inline-flex"><compte.icon size={16} aria-hidden />{compte.label}</Link>
-          <button ref={btnRef} onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-mobile"
-            className="flex min-h-[44px] items-center gap-2 rounded-md border border-white/25 px-3 text-sm font-semibold text-band-ink hover:bg-white/10 xl:hidden">
-            <Menu size={20} aria-hidden />{L("Menu", "Menu")}
-          </button>
+        </div>
+      </div>
+      {/* Seconde barre : page en cours et langues */}
+      <div className="border-b border-line bg-surface">
+        <div className="page flex h-11 items-center justify-between gap-3">
+          <nav aria-label={L("Fil d'Ariane", "Breadcrumb")} className="min-w-0 truncate text-[0.88rem] text-muted">
+            {fil ? <><Link href="/" className="text-muted no-underline hover:text-ink">{L("Accueil", "Home")}</Link><span aria-hidden className="mx-2">/</span><span className="text-ink">{fil}</span></> : L("Église locale de la CMCI à Ngaoundéré", "CMFI local church in Ngaoundéré")}
+          </nav>
+          <div className="flex flex-none" role="group" aria-label="Langue / Language">
+            {(["fr", "en"] as const).map((l) => (
+              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+                className={`min-h-[36px] min-w-[44px] rounded-sm px-3 text-[0.82rem] font-medium uppercase ${lang === l ? "bg-green text-on-green" : "text-ink hover:text-green"}`}>{l}</button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -147,7 +156,11 @@ export default function Header() {
               </nav>
             </div>
             <div className="grid flex-none gap-2.5 border-t border-line bg-band p-4">
-              <Langue big />
+              <div className="flex overflow-hidden rounded-sm border border-white/30 text-sm font-medium" role="group" aria-label="Langue / Language">
+                {(["fr", "en"] as const).map((l) => (
+                  <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`min-h-[44px] flex-1 ${lang === l ? "bg-sun text-band" : "text-band-ink hover:bg-white/10"}`}>{l === "fr" ? "Français" : "English"}</button>
+                ))}
+              </div>
               <Link href={compte.href} className="btn-gold w-full"><compte.icon size={18} aria-hidden />{compte.label}</Link>
               {user && droits.gestion && <Link href="/mon-espace" className="btn-band w-full">{L("Mon espace", "My space")}</Link>}
             </div>
